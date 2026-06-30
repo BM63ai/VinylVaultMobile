@@ -12,6 +12,7 @@
   --danger: #b8515b;
   --nav-height: 72px;
   --format-nav-height: 236px;
+  --app-width: 430px;
 }
 
 * { box-sizing: border-box; }
@@ -53,8 +54,11 @@ textarea { resize: vertical; line-height: 1.45; }
 h1, h2, h3, p { margin: 0; }
 
 .mobile-app {
+  width: min(100%, var(--app-width));
   min-height: 100dvh;
+  margin: 0 auto;
   padding-bottom: calc(var(--format-nav-height) + env(safe-area-inset-bottom));
+  background: linear-gradient(145deg, #070a0e, #0b121a 58%, #06080c);
 }
 
 .app-header {
@@ -110,7 +114,7 @@ h1, h2, h3, p { margin: 0; }
 }
 
 .app-main {
-  width: min(100%, 840px);
+  width: 100%;
   margin: 0 auto;
   padding: 14px 12px 24px;
 }
@@ -118,11 +122,13 @@ h1, h2, h3, p { margin: 0; }
 
 .format-nav {
   position: fixed;
-  left: 0;
-  right: 0;
+  left: 50%;
+  right: auto;
   bottom: 0;
   z-index: 30;
+  width: min(100%, var(--app-width));
   padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
   background: rgba(7, 10, 14, 0.98);
   border-top: 1px solid rgba(216, 171, 90, 0.22);
 }
@@ -130,7 +136,6 @@ h1, h2, h3, p { margin: 0; }
 .format-tabs {
   width: 100%;
   min-width: 0;
-  max-width: 840px;
   margin: 0 auto;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

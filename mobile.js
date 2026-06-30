@@ -14,6 +14,13 @@ const genres = ["Rock", "Pop", "Dance", "Electronic", "Hip Hop", "Jazz", "Soul",
 const countries = ["UK", "US", "Germany", "Japan", "Australia", "Netherlands", "Canada", "Italy", "France", "Spain", "Sweden", "Denmark", "Belgium", "Switzerland", "Norway", "Austria", "Finland", "Ireland", "New Zealand", "Brazil"];
 const recordLabels = ["Universal Music Group", "Sony Music Entertainment", "Warner Music Group", "Atlantic Records", "Columbia Records", "Capitol Records", "Island Records", "RCA Records", "Polydor Records", "ZTT Records", "Virgin Records", "Mute Records", "Parlophone", "Factory Records"];
 const vinylColours = ["Black / Yellow", "Blue", "Blue / Pink", "Blue / Purple Marble", "Blue Marbled Swirl", "Clear", "Dove Grey", "Gold", "Green", "Mint Green / Blue", "Monochrome", "Orange", "Orange / Green / Pink / Blue", "Peach", "Pearl", "Pink", "Purple", "Recycled Red", "Red", "Silver", "Starburst Pink / Purple Splatter", "Teal", "Translucent Pink", "Transparent Blue", "Turquoise", "White", "Yellow", "Yellow / Blue"];
+
+if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+
 const creditGroups = {
   bandMembers: 8,
   songwriters: 5,
