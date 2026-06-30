@@ -215,6 +215,7 @@ h1, h2, h3, p { margin: 0; }
   margin-bottom: 14px;
 }
 .tool-panel h2 { margin-bottom: 8px; font-size: 1.2rem; }
+#dataStatus { margin-bottom: 7px; }
 .filter-grid, .form-grid, .button-grid {
   display: grid;
   gap: 10px;
