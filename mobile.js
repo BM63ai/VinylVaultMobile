@@ -752,7 +752,8 @@ function renderCards() {
           <p>${escapeHtml(record.title || "Untitled Release")}</p>
           <span class="record-meta">
             <span>${escapeHtml(displayFormat(record.format) || "-")}</span>
-            <span>${escapeHtml([record.country, record.year].filter(Boolean).join(" / ") || "-")}</span>
+            ${record.country ? `<span>${escapeHtml(record.country)}</span>` : ""}
+            ${record.year ? `<span>${escapeHtml(record.year)}</span>` : ""}
             ${record.catalogueNumber ? `<span>${escapeHtml(record.catalogueNumber)}</span>` : ""}
             ${record.label ? `<span>${escapeHtml(record.label)}</span>` : ""}
           </span>
@@ -820,7 +821,8 @@ function openDetail(id) {
         <h2>${escapeHtml(record.title || "Untitled Release")}</h2>
         <div class="record-meta">
           <span>${escapeHtml(displayFormat(record.format) || "-")}</span>
-          <span>${escapeHtml([record.country, record.year].filter(Boolean).join(" / ") || "-")}</span>
+          ${record.country ? `<span>${escapeHtml(record.country)}</span>` : ""}
+          ${record.year ? `<span>${escapeHtml(record.year)}</span>` : ""}
         </div>
         <button id="editFromDetail" class="primary" type="button">Edit Record</button>
       </div>
