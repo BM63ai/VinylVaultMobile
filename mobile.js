@@ -480,7 +480,7 @@ function saveLocal(markDirty = true, message = "") {
     return true;
   } catch (error) {
     const sessionNote = markDirty
-      ? "Records are loaded for this session only. Use Export Database or Download Backup after making changes."
+      ? "Records are loaded for this session only. Use Save Database or Export Database after making changes."
       : "Records are loaded for this session only.";
     $("#dataStatus").textContent = `${message || "Database loaded."} Browser storage is full on this device, so it was not saved locally. ${sessionNote}`;
     return false;
@@ -1297,7 +1297,9 @@ function setupEvents() {
   });
   $("#saveDatabase").addEventListener("click", async () => {
     if (!window.vinylVault?.saveDatabase) {
-      $("#dataStatus").textContent = "Direct database saving is only available in the desktop Electron app. Use Export Database on mobile browsers.";
+      downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json");
+      localStorage.removeItem(dirtyKey);
+      $("#dataStatus").textContent = "Database file created. On iPhone, save it from the browser download/share prompt.";
       return;
     }
     if (!confirm("Overwrite your Vinyl Vault database file?")) return;
@@ -1310,7 +1312,6 @@ function setupEvents() {
     }
   });
   $("#exportDatabase").addEventListener("click", () => downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json"));
-  $("#backupDatabase").addEventListener("click", () => downloadJson(buildDatabasePayload(), `Vinyl_Vault_database_backup_${new Date().toISOString().slice(0, 10)}.json`));
   $("#resetDropdowns").addEventListener("click", () => { refreshOptions(); $("#dataStatus").textContent = "Dropdowns rebuilt from current records."; });
   $("#clearLocalData").addEventListener("click", () => {
     if (!confirm("Clear all local mobile data? Export first if you need a backup.")) return;
