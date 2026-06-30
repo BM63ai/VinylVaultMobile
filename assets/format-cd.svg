@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 110">
+  <defs>
+    <conicGradient id="cd" from="25deg">
+      <stop offset="0" stop-color="#56616e"/>
+      <stop offset=".16" stop-color="#eef5fb"/>
+      <stop offset=".32" stop-color="#8693a0"/>
+      <stop offset=".48" stop-color="#dcecff"/>
+      <stop offset=".64" stop-color="#64707c"/>
+      <stop offset=".82" stop-color="#f7fbff"/>
+      <stop offset="1" stop-color="#56616e"/>
+    </conicGradient>
+  </defs>
+  <circle cx="70" cy="55" r="43" fill="url(#cd)" stroke="#b5c7d8" stroke-width="2"/>
+  <circle cx="70" cy="55" r="15" fill="#07090c" stroke="#ccd7e1" stroke-width="4"/>
+  <path d="M35 34c23 17 46 25 70 24" stroke="#fff" stroke-opacity=".55" stroke-width="8" stroke-linecap="round"/>
+</svg>

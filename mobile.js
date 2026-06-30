@@ -1,0 +1,1235 @@
+const baseFormats = ["Albums", "7\"", "10\"", "12\"", "CD Albums", "CD Singles", "Cassettes", "Cassingles", "Box Set", "DVD", "Blu-ray", "Flexi Disc"];
+const formatOptions = ["7\" Single", "7\" Picture Disc", "7\" Shaped Picture Disc", "10\" Single", "12\" Single", "12\" Picture Disc", "12\" Zoetrope", "Album", "Album + 7\"", "Album + 12\"", "Album + CD", "Album Picture Disc", "Album Zoetrope", "Blu-ray", "Box Set", "Cassette", "Cassingle", "CD Album", "CD Single", "DVD", "Flexi Disc", "SACD"];
+const formatAliases = {
+  "7\" Single": "7\"",
+  "10\" Single": "10\"",
+  "12\" Single": "12\"",
+  Album: "Albums",
+  Cassette: "Cassettes",
+  Cassingle: "Cassingles",
+  "CD Album": "CD Albums",
+  "CD Single": "CD Singles"
+};
+const genres = ["Rock", "Pop", "Dance", "Electronic", "Hip Hop", "Jazz", "Soul", "Funk", "Reggae", "Blues", "Classical", "Country", "Alternative", "Soundtrack", "Disco", "Radio Show"];
+const countries = ["UK", "US", "Germany", "Japan", "Australia", "Netherlands", "Canada", "Italy", "France", "Spain", "Sweden", "Denmark", "Belgium", "Switzerland", "Norway", "Austria", "Finland", "Ireland", "New Zealand", "Brazil"];
+const recordLabels = ["Universal Music Group", "Sony Music Entertainment", "Warner Music Group", "Atlantic Records", "Columbia Records", "Capitol Records", "Island Records", "RCA Records", "Polydor Records", "ZTT Records", "Virgin Records", "Mute Records", "Parlophone", "Factory Records"];
+const vinylColours = ["Black / Yellow", "Blue", "Blue / Pink", "Blue / Purple Marble", "Blue Marbled Swirl", "Clear", "Dove Grey", "Gold", "Green", "Mint Green / Blue", "Monochrome", "Orange", "Orange / Green / Pink / Blue", "Peach", "Pearl", "Pink", "Purple", "Recycled Red", "Red", "Silver", "Starburst Pink / Purple Splatter", "Teal", "Translucent Pink", "Transparent Blue", "Turquoise", "White", "Yellow", "Yellow / Blue"];
+const creditGroups = {
+  bandMembers: 8,
+  songwriters: 5,
+  producers: 4,
+  engineers: 4,
+  coProducers: 4,
+  asstEngineers: 4,
+  recordedAt: 4,
+  mixedBy: 4,
+  masteredBy: 1,
+  masteredAt: 1
+};
+const creditLabels = {
+  bandMembers: "Band Members",
+  songwriters: "Songwriters",
+  producers: "Producers",
+  engineers: "Engineers",
+  coProducers: "Co Producers",
+  asstEngineers: "Asst Engineers",
+  recordedAt: "Recorded At",
+  mixedBy: "Mixed By",
+  masteredBy: "Mastered By",
+  masteredAt: "Mastered At"
+};
+const storeKey = "vinyl-vault-clz-records-v1";
+const dirtyKey = "vinyl-vault-database-dirty-v1";
+const discogsTokenKey = "vinyl-vault-discogs-token-v1";
+const blankCover = "Pics/Blank.png";
+
+const $ = (selector) => document.querySelector(selector);
+const $$ = (selector) => [...document.querySelectorAll(selector)];
+const state = {
+  records: [],
+  filtered: [],
+  visibleLimit: 120,
+  activeFormat: "",
+  selectedId: "",
+  editingId: "",
+  pendingCoverFile: null,
+  pendingCoverUrl: "",
+  activeScreen: "collectionScreen"
+};
+
+const fields = {
+  recordId: $("#recordId"),
+  artist: $("#artist"),
+  title: $("#title"),
+  genre: $("#genre"),
+  format: $("#format"),
+  label: $("#label"),
+  catalogueNumber: $("#catalogueNumber"),
+  year: $("#year"),
+  country: $("#country"),
+  speed: $("#speed"),
+  tracks: $("#tracks"),
+  copies: $("#copies"),
+  value: $("#value"),
+  signed: $("#signed"),
+  sealed: $("#sealed"),
+  promo: $("#promo"),
+  remaster: $("#remaster"),
+  live: $("#live"),
+  limitedEdition: $("#limitedEdition"),
+  limitedNumber: $("#limitedNumber"),
+  limitedTotal: $("#limitedTotal"),
+  vinylColour: $("#vinylColour"),
+  barCode: $("#barCode"),
+  matrixNumber: $("#matrixNumber"),
+  cover: $("#cover"),
+  notes: $("#notes"),
+  releaseInfo: $("#releaseInfo")
+};
+
+function stringValue(value) {
+  return value === null || value === undefined
+    ? ""
+    : String(value).trim()
+      .replace(/[\u0010-\u001F]+/g, " - ")
+      .replace(/([A-Za-z])"([A-Za-z])/g, "$1'$2")
+      .replace(/&#10026;|&#x272a;/gi, "*")
+      .replace(/&#10010;|&#x271a;/gi, "+");
+}
+
+function escapeHtml(value) {
+  return stringValue(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function uniqueCleanValues(values) {
+  const seen = new Set();
+  return values.map(stringValue).filter((value) => {
+    const key = value.toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function normalizeYesNo(value) {
+  return /^yes$/i.test(stringValue(value)) || value === true ? "Yes" : "No";
+}
+
+function cleanMoney(value) {
+  const cleaned = stringValue(value).replace(/[^0-9.]/g, "");
+  if (!cleaned) return "";
+  const number = Number(cleaned);
+  return Number.isFinite(number) ? number.toFixed(2) : "";
+}
+
+function formatMoney(value) {
+  const number = Number(value || 0);
+  return number ? `\u00A3${number.toFixed(2)}` : "-";
+}
+
+function cleanLimitedNumber(value) {
+  return stringValue(value).replace(/[^0-9]/g, "").replace(/^0+/, "");
+}
+
+function formatLimitedNumber(value) {
+  const cleaned = cleanLimitedNumber(value);
+  return cleaned ? cleaned.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : "";
+}
+
+const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+function pad(value) { return String(value).padStart(2, "0"); }
+function monthNameToNumber(value) {
+  const index = months.findIndex((month) => month.toLowerCase() === stringValue(value).toLowerCase());
+  return index >= 0 ? index + 1 : 0;
+}
+function isPlausibleYear(value) {
+  const year = Number(value);
+  return Number.isInteger(year) && year >= 1000 && year <= 2999;
+}
+function fullDate(dayValue, monthValue, yearValue) {
+  const day = Number(dayValue);
+  const month = Number(monthValue);
+  const year = Number(yearValue);
+  if (!isPlausibleYear(year) || month < 1 || month > 12 || day < 1 || day > new Date(year, month, 0).getDate()) return null;
+  return { display: `${pad(day)}/${pad(month)}/${year}`, sortKey: Number(`${year}${pad(month)}${pad(day)}`) };
+}
+function monthYear(monthValue, yearValue) {
+  const month = Number(monthValue);
+  const year = Number(yearValue);
+  if (!isPlausibleYear(year) || month < 1 || month > 12) return null;
+  return { display: `${months[month - 1]}/${year}`, sortKey: Number(`${year}${pad(month)}00`) };
+}
+function expandYear(value) {
+  const text = String(value).padStart(2, "0");
+  if (text.length === 4) return text;
+  const year = Number(text);
+  return String(year >= 50 ? 1900 + year : 2000 + year);
+}
+function parseReleaseDateInput(value) {
+  const text = stringValue(value).replace(/\s+/g, " ");
+  if (!text) return null;
+  let match = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  if (match) return fullDate(match[3], match[2], match[1]);
+  match = text.match(/^(\d{1,2})[\/. -](\d{1,2})[\/. -](\d{2}|\d{4})$/);
+  if (match) return fullDate(match[1], match[2], expandYear(match[3]));
+  match = text.match(/^(\d{1,2})[\/. -](\d{4})$/);
+  if (match) return monthYear(match[1], match[2]);
+  match = text.match(/^([A-Za-z]+)[\/. -](\d{4})$/);
+  if (match && monthNameToNumber(match[1])) return monthYear(monthNameToNumber(match[1]), match[2]);
+  const compact = text.replace(/\s/g, "");
+  if (!/^\d+$/.test(compact)) return null;
+  if (compact.length === 8) return fullDate(compact.slice(0, 2), compact.slice(2, 4), compact.slice(4));
+  if (compact.length === 6) return fullDate(compact.slice(0, 2), compact.slice(2, 4), expandYear(compact.slice(4))) || monthYear(compact.slice(0, 2), compact.slice(2));
+  if (compact.length === 4 && Number(compact.slice(0, 2)) >= 1 && Number(compact.slice(0, 2)) <= 12) return monthYear(compact.slice(0, 2), expandYear(compact.slice(2)));
+  if (compact.length === 4 && isPlausibleYear(compact)) return { display: compact, sortKey: Number(`${compact}0101`) };
+  return null;
+}
+function cleanYear(value) {
+  const text = stringValue(value).replace(/\s+/g, " ");
+  if (!text) return "";
+  const parsed = parseReleaseDateInput(text);
+  if (parsed) return parsed.display;
+  if (/^\d{1,2}[\/. -]\d{1,2}$/.test(text)) return "";
+  const year = text.match(/\d{4}/);
+  return year ? year[0] : text;
+}
+function releaseDateSortKey(value) {
+  const parsed = parseReleaseDateInput(value);
+  if (parsed) return parsed.sortKey;
+  const text = cleanYear(value);
+  const year = text.match(/^\d{4}$/);
+  return year ? Number(`${text}0101`) : 99999999;
+}
+
+function normalizeGenre(genre) {
+  const value = stringValue(genre);
+  if (!value || /^other$/i.test(value)) return "";
+  if (/^disco\s*\/\s*grunge$/i.test(value)) return "Disco";
+  return genres.find((item) => item.toLowerCase() === value.toLowerCase()) || value;
+}
+
+function normalizeFormat(format) {
+  const value = stringValue(format);
+  const lower = value.toLowerCase();
+  const dropdownMatch = formatOptions.find((item) => item.toLowerCase() === lower);
+  if (dropdownMatch) return formatAliases[dropdownMatch] || dropdownMatch;
+  if (lower.includes("7")) return "7\"";
+  if (lower.includes("10")) return "10\"";
+  if (lower.includes("12")) return "12\"";
+  if (lower.includes("cd") && lower.includes("single")) return "CD Singles";
+  if (lower.includes("cd") || lower === "sacd" || lower === "scad") return "CD Albums";
+  if (lower.includes("cassingle") || (lower.includes("cassette") && lower.includes("single"))) return "Cassingles";
+  if (lower.includes("cassette")) return "Cassettes";
+  if (lower.includes("box")) return "Box Set";
+  if (lower.includes("blu")) return "Blu-ray";
+  if (lower.includes("dvd")) return "DVD";
+  if (lower.includes("flexi")) return "Flexi Disc";
+  if (lower.includes("all media")) return "Albums";
+  if (lower === "vinyl" || lower.includes("album") || lower.includes("lp")) return "Albums";
+  return value || "Albums";
+}
+
+function dropdownFormatValue(format) {
+  return Object.entries(formatAliases).find(([, stored]) => stored === format)?.[0] || format;
+}
+
+function tabFormat(format) {
+  const value = stringValue(format).toLowerCase();
+  if (!value) return "";
+  if (/^album\s*\+\s*(7"?|12"?|cd)$/.test(value)) return "Albums";
+  if (/\bcd\s*single(s)?\b/.test(value)) return "CD Singles";
+  if (/\bcd\s*album(s)?\b/.test(value) || value === "cd" || value === "sacd" || value === "scad") return "CD Albums";
+  if (value === "album picture disc" || value === "album zoetrope") return "Albums";
+  if (value.includes("10")) return "10\"";
+  if (value.includes("12")) return "12\"";
+  if (value.includes("7")) return "7\"";
+  if (value.includes("album")) return "Albums";
+  return {
+    cassette: "Cassettes",
+    cassettes: "Cassettes",
+    cassingle: "Cassingles",
+    cassingles: "Cassingles",
+    dvd: "DVD",
+    dvds: "DVD",
+    "blu-ray": "Blu-ray",
+    bluray: "Blu-ray",
+    "box set": "Box Set",
+    "box sets": "Box Set",
+    "flexi disc": "Flexi Disc",
+    "flexi discs": "Flexi Disc"
+  }[value] || format;
+}
+
+function formatLabel(format) {
+  const labels = {
+    all: "All Formats",
+    Albums: "Albums",
+    "7\"": "7\" Singles",
+    "10\"": "10\" Singles",
+    "12\"": "12\" Singles",
+    Cassettes: "Cassettes",
+    Cassingles: "Cassingles",
+    "CD Albums": "CD Albums",
+    "CD Singles": "CD Singles",
+    "Box Set": "Boxsets",
+    "Flexi Disc": "Flexidiscs"
+  };
+  return labels[format] || format;
+}
+
+function isBaseFormat(format) {
+  return baseFormats.includes(format);
+}
+
+function storedFormatLabel(format) {
+  return dropdownFormatValue(normalizeFormat(format));
+}
+
+function allMobileFormats() {
+  return baseFormats;
+}
+
+function recordMatchesActiveFormat(record, activeFormat = state.activeFormat) {
+  if (!activeFormat) return false;
+  if (activeFormat === "all") return true;
+  if (isBaseFormat(activeFormat)) return tabFormat(record.format) === activeFormat;
+  return storedFormatLabel(record.format).toLowerCase() === activeFormat.toLowerCase()
+    || stringValue(record.format).toLowerCase() === activeFormat.toLowerCase();
+}
+
+function defaultFormatForActiveTab() {
+  const active = state.activeFormat;
+  if (!active || active === "all") return "";
+  const defaults = {
+    Albums: "Album",
+    "7\"": "7\" Single",
+    "10\"": "10\" Single",
+    "12\"": "12\" Single",
+    Cassettes: "Cassette",
+    Cassingles: "Cassingle",
+    "CD Albums": "CD Album",
+    "CD Singles": "CD Single",
+    "Box Set": "Box Set",
+    DVD: "DVD",
+    "Blu-ray": "Blu-ray",
+    "Flexi Disc": "Flexi Disc"
+  };
+  return defaults[active] || active;
+}
+
+function displayFormat(format) {
+  return dropdownFormatValue(format);
+}
+
+function currentStoredFormat() {
+  return formatAliases[fields.format.value] || fields.format.value;
+}
+
+function applyFormatDefaults() {
+  const format = stringValue(currentStoredFormat()).toLowerCase();
+  if (!fields.country.value.trim()) fields.country.value = "UK";
+  if (!fields.speed.value.trim()) {
+    if (format.includes("album") || format === "albums") fields.speed.value = "33 1/3 RPM";
+    if (format.includes("7") || format.includes("10") || format.includes("12") || format.includes("single") || format.includes("flexi")) fields.speed.value = "45 RPM";
+  }
+  if (/picture disc|zoetrope|cassingle/.test(format) && fields.limitedEdition.value !== "Yes") {
+    fields.limitedEdition.value = "Yes";
+  }
+}
+
+function sortArtist(artist) {
+  return stringValue(artist).replace(/^the\s+/i, "");
+}
+
+function normalizeTrackSide(value) {
+  const side = stringValue(value).toUpperCase();
+  if (/^7"?$/.test(side)) return "7\"";
+  if (/^10"?$/.test(side)) return "10\"";
+  if (/^12"?$/.test(side)) return "12\"";
+  return side;
+}
+function formatTotalDuration(totalSeconds) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${pad(minutes)}:${pad(seconds)}`;
+}
+function formatTrackDuration(value) {
+  const text = stringValue(value);
+  if (!text) return "";
+  const colon = text.match(/^(\d{1,3}):(\d{1,2})$/);
+  if (colon) return formatTotalDuration(Number(colon[1]) * 60 + Number(colon[2]));
+  const digits = text.replace(/\D/g, "");
+  if (!digits) return "";
+  return formatTotalDuration(Number(digits.slice(0, -2) || 0) * 60 + Number(digits.slice(-2)));
+}
+function trackDurationSeconds(value) {
+  const match = formatTrackDuration(value).match(/^(\d+):(\d{2})$/);
+  return match ? Number(match[1]) * 60 + Number(match[2]) : 0;
+}
+function isTrackHeader(track) {
+  return track?.type === "header";
+}
+function normalizeTrackListing(value) {
+  if (!Array.isArray(value)) return [];
+  return value.map((track) => {
+    const type = stringValue(track.type).toLowerCase();
+    if (type === "header" || track.header === true) return { type: "header", title: stringValue(track.title || track.headerText || track.name) };
+    return {
+      type: "track",
+      side: normalizeTrackSide(track.side),
+      number: stringValue(track.number || track.no || track.trackNumber),
+      title: stringValue(track.title || track.trackTitle || track.name),
+      duration: formatTrackDuration(track.duration || track.length)
+    };
+  }).filter((track) => isTrackHeader(track) ? track.title : (track.side || track.number || track.title || track.duration));
+}
+function compareTrackSides(a, b) {
+  return normalizeTrackSide(a || "A").localeCompare(normalizeTrackSide(b || "A"), undefined, { numeric: true });
+}
+function sortTracksBySide(rows) {
+  const sections = [];
+  let current = [];
+  const flush = () => {
+    if (current.length) sections.push(current);
+    current = [];
+  };
+  rows.forEach((track) => {
+    if (isTrackHeader(track)) flush();
+    current.push(track);
+  });
+  flush();
+  sections.sort((a, b) => compareTrackSides(a.find((track) => !isTrackHeader(track))?.side, b.find((track) => !isTrackHeader(track))?.side));
+  sections.forEach((section) => section.sort((a, b) => isTrackHeader(a) || isTrackHeader(b) ? (isTrackHeader(a) ? -1 : 1) : compareTrackSides(a.side, b.side)));
+  rows.splice(0, rows.length, ...sections.flat());
+  return rows;
+}
+function renumberTracksBySide(rows) {
+  const counts = {};
+  rows.forEach((track) => {
+    if (isTrackHeader(track)) return;
+    track.side = normalizeTrackSide(track.side || "A");
+    counts[track.side] = (counts[track.side] || 0) + 1;
+    track.number = String(counts[track.side]);
+  });
+  return rows;
+}
+function countTrackRows(rows) {
+  return normalizeTrackListing(rows).filter((track) => !isTrackHeader(track)).length;
+}
+
+function normalizeCredits(value = {}) {
+  return Object.fromEntries(Object.keys(creditGroups).map((key) => [key, uniqueCleanValues(value?.[key] || []).slice(0, creditGroups[key])]));
+}
+
+function normalizeImportedRecord(record = {}) {
+  const normalized = {
+    ...record,
+    id: record.id || crypto.randomUUID(),
+    artist: stringValue(record.artist),
+    title: stringValue(record.title),
+    genre: normalizeGenre(record.genre),
+    format: normalizeFormat(record.format),
+    year: cleanYear(record.year || record.releaseDate),
+    label: stringValue(record.label),
+    catalogueNumber: stringValue(record.catalogueNumber || record.catalogue || record.catNumber),
+    barCode: stringValue(record.barCode || record.barcode || record.upc || record.ean),
+    speed: stringValue(record.speed),
+    signed: normalizeYesNo(record.signed),
+    sealed: normalizeYesNo(record.sealed),
+    promo: normalizeYesNo(record.promo),
+    remaster: normalizeYesNo(record.remaster),
+    live: normalizeYesNo(record.live),
+    tracks: Number(record.tracks) || "",
+    copies: Number(record.copies) || "",
+    value: cleanMoney(record.value || record.currentValue || record.price),
+    country: stringValue(record.country),
+    matrixNumber: stringValue(record.matrixNumber || record.matrix || record.matrixNo),
+    vinylColour: stringValue(record.vinylColour || record.vinylColor || record.colour || record.color),
+    limitedNumber: stringValue(record.limitedNumber || record.limitedEditionNumber),
+    limitedTotal: stringValue(record.limitedTotal || record.limitedEditionTotal),
+    limitedEdition: normalizeYesNo(record.limitedEdition),
+    notes: stringValue(record.notes),
+    releaseInfo: stringValue(record.releaseInfo || record.releaseNotes || record.discogsNotes),
+    credits: normalizeCredits(record.credits),
+    trackListing: normalizeTrackListing(record.trackListing || record.tracksList || record.tracklist),
+    cover: stringValue(record.cover),
+    addedAt: stringValue(record.addedAt) || new Date().toISOString()
+  };
+  normalized.tracks = countTrackRows(normalized.trackListing) || normalized.tracks;
+  return normalized;
+}
+
+function saveLocal(markDirty = true, message = "") {
+  localStorage.setItem(storeKey, JSON.stringify(state.records));
+  if (markDirty) localStorage.setItem(dirtyKey, "true");
+  if (message) $("#dataStatus").textContent = message;
+}
+
+function loadLocal() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(storeKey) || "[]");
+    return Array.isArray(saved) ? saved.map(normalizeImportedRecord) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function loadDatabaseFromDesktopOrFetch() {
+  if (window.vinylVault?.loadDatabase) {
+    const payload = await window.vinylVault.loadDatabase();
+    if (payload) return Array.isArray(payload) ? payload : payload.records;
+  }
+  const response = await fetch("Catalogue/Vinyl_Vault_database.json", { cache: "no-store" });
+  if (!response.ok) throw new Error(`Database request failed (${response.status}).`);
+  const payload = await response.json();
+  return Array.isArray(payload) ? payload : payload.records;
+}
+
+function coverDisplaySrc(src) {
+  const coverSrc = stringValue(src);
+  if (!coverSrc || coverSrc === blankCover) return blankCover;
+  if (/^(data:|blob:|https?:|file:)/i.test(coverSrc)) return coverSrc;
+  const normalized = coverSrc.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\.\.\//, "").replace(/^Catalogue\/Covers\//i, "Covers/");
+  if (/^[a-zA-Z]:\//.test(normalized)) return `file:///${normalized}`;
+  if (window.vinylVault?.coverBaseUrl) return new URL(normalized, window.vinylVault.coverBaseUrl).href;
+  if (window.vinylVault?.portableBaseUrl) return new URL(normalized, window.vinylVault.portableBaseUrl).href;
+  return normalized;
+}
+function coverImage(src) {
+  return `<img src="${escapeHtml(coverDisplaySrc(src))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${blankCover}';">`;
+}
+
+function optionHtml(values, selected = "", allLabel = "All") {
+  return [`<option value="">${escapeHtml(allLabel)}</option>`, ...values.map((value) => `<option value="${escapeHtml(value)}"${value === selected ? " selected" : ""}>${escapeHtml(value)}</option>`)].join("");
+}
+
+function fillDatalist(id, values) {
+  $(id).innerHTML = uniqueCleanValues(values).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((value) => `<option value="${escapeHtml(value)}"></option>`).join("");
+}
+
+function renderFormatTabs() {
+  const formats = allMobileFormats();
+  if (state.activeFormat && !formats.includes(state.activeFormat)) state.activeFormat = "";
+  $("#formatTabs").innerHTML = formats.map((format) => {
+    const count = state.records.filter((record) => recordMatchesActiveFormat(record, format)).length;
+    const active = format === state.activeFormat;
+    return `<button type="button" role="tab" aria-selected="${active}" class="${active ? "active" : ""}" data-format-tab="${escapeHtml(format)}">
+      <span>${escapeHtml(formatLabel(format))}</span>
+      <small>${count}</small>
+    </button>`;
+  }).join("");
+  $("#formatTabSelect").innerHTML = formats.map((format) => `<option value="${escapeHtml(format)}"${format === state.activeFormat ? " selected" : ""}>${escapeHtml(formatLabel(format))}</option>`).join("");
+  $$("[data-format-tab]").forEach((button) => button.addEventListener("click", () => setActiveFormat(button.dataset.formatTab)));
+}
+
+function subtypeOptionsForActiveFormat() {
+  const sourceRecords = state.activeFormat
+    ? state.records.filter((record) => recordMatchesActiveFormat(record))
+    : state.records;
+  const values = sourceRecords
+    .map((record) => storedFormatLabel(record.format))
+    .filter(Boolean);
+  return uniqueCleanValues(values).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+function refreshOptions() {
+  const scopedRecords = state.activeFormat
+    ? state.records.filter((record) => recordMatchesActiveFormat(record))
+    : state.records;
+  const artists = scopedRecords.map((record) => record.artist).filter(Boolean);
+  const labels = scopedRecords.map((record) => record.label).filter(Boolean);
+  const countryValues = [...countries, ...scopedRecords.map((record) => record.country).filter(Boolean)];
+  const formatValues = [...formatOptions, ...state.records.map((record) => dropdownFormatValue(record.format)).filter(Boolean)];
+  const selectedSubtype = $("#formatFilter").value;
+  fillDatalist("#artistOptions", artists);
+  fillDatalist("#genreOptions", [...genres, ...state.records.map((record) => record.genre).filter(Boolean)]);
+  fillDatalist("#formatOptions", formatValues);
+  fillDatalist("#labelOptions", [...recordLabels, ...labels]);
+  fillDatalist("#countryOptions", countryValues);
+  fillDatalist("#speedOptions", ["33 1/3 RPM", "45 RPM", ...state.records.map((record) => record.speed).filter(Boolean)]);
+  fillDatalist("#vinylColourOptions", [...vinylColours, ...state.records.map((record) => record.vinylColour).filter(Boolean)]);
+  renderFormatTabs();
+  const subtypeOptions = subtypeOptionsForActiveFormat();
+  $("#formatFilter").innerHTML = optionHtml(subtypeOptions, subtypeOptions.includes(selectedSubtype) ? selectedSubtype : "", "All subtypes");
+  $("#countryFilter").innerHTML = optionHtml(uniqueCleanValues(countryValues).sort(), $("#countryFilter").value, "All countries");
+  $("#artistFilter").innerHTML = optionHtml(uniqueCleanValues(artists).sort((a, b) => sortArtist(a).localeCompare(sortArtist(b))), $("#artistFilter").value, "All artists");
+  $("#labelFilter").innerHTML = optionHtml(uniqueCleanValues(labels).sort(), $("#labelFilter").value, "All labels");
+}
+
+function setActiveFormat(format) {
+  state.activeFormat = format || "Albums";
+  state.visibleLimit = 120;
+  $("#formatFilter").value = "";
+  refreshOptions();
+  renderCards();
+  const activeButton = $$("[data-format-tab]").find((button) => button.dataset.formatTab === state.activeFormat);
+  activeButton?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+function recordSearchText(record) {
+  return [
+    record.artist,
+    record.title,
+    record.genre,
+    record.format,
+    record.year,
+    record.label,
+    record.catalogueNumber,
+    record.barCode,
+    record.country,
+    record.matrixNumber,
+    record.vinylColour,
+    record.notes,
+    record.releaseInfo,
+    ...normalizeTrackListing(record.trackListing).map((track) => `${track.side} ${track.number} ${track.title} ${track.duration}`),
+    ...Object.values(normalizeCredits(record.credits)).flat()
+  ].join(" ").toLowerCase();
+}
+
+function compareRecords(a, b) {
+  const sort = $("#sortSelect").value;
+  if (sort === "title") return stringValue(a.title).localeCompare(stringValue(b.title), undefined, { sensitivity: "base" });
+  if (sort === "date-desc") return releaseDateSortKey(b.year) - releaseDateSortKey(a.year) || stringValue(a.title).localeCompare(stringValue(b.title));
+  if (sort === "date-asc") return releaseDateSortKey(a.year) - releaseDateSortKey(b.year) || stringValue(a.title).localeCompare(stringValue(b.title));
+  if (sort === "format") return tabFormat(a.format).localeCompare(tabFormat(b.format)) || compareArtistDate(a, b);
+  if (sort === "value") return Number(b.value || 0) - Number(a.value || 0) || compareArtistDate(a, b);
+  return compareArtistDate(a, b);
+}
+
+function compareArtistDate(a, b) {
+  return sortArtist(a.artist).localeCompare(sortArtist(b.artist), undefined, { sensitivity: "base" })
+    || releaseDateSortKey(a.year) - releaseDateSortKey(b.year)
+    || stringValue(a.title).localeCompare(stringValue(b.title), undefined, { sensitivity: "base" });
+}
+
+function filterRecords() {
+  const query = $("#searchInput").value.trim().toLowerCase();
+  const subtype = $("#formatFilter").value;
+  const country = $("#countryFilter").value;
+  const artist = $("#artistFilter").value;
+  const label = $("#labelFilter").value;
+  state.filtered = state.records.filter((record) => {
+    if (!recordMatchesActiveFormat(record)) return false;
+    if (subtype && storedFormatLabel(record.format) !== subtype) return false;
+    if (country && record.country !== country) return false;
+    if (artist && record.artist !== artist) return false;
+    if (label && record.label !== label) return false;
+    return !query || recordSearchText(record).includes(query);
+  }).sort(compareRecords);
+}
+
+function renderStats() {
+  $("#statTotal").textContent = state.records.length;
+  $("#statFormats").textContent = new Set(state.records.map((record) => record.format).filter(Boolean)).size;
+  $("#statArtists").textContent = new Set(state.records.map((record) => record.artist).filter(Boolean)).size;
+  $("#statValue").textContent = formatMoney(state.records.reduce((sum, record) => sum + Number(record.value || 0), 0));
+}
+
+function renderCards() {
+  if (!state.activeFormat) {
+    $("#collectionTools").hidden = false;
+    $("#collectionResultsHeader").hidden = true;
+    $("#resultCount").textContent = "";
+    $("#resultHeading").textContent = "Choose a format";
+    $("#recordCards").innerHTML = "";
+    return;
+  }
+  $("#collectionTools").hidden = false;
+  $("#collectionResultsHeader").hidden = false;
+  filterRecords();
+  $("#resultCount").textContent = `${state.filtered.length} ${state.filtered.length === 1 ? "record" : "records"}`;
+  $("#resultHeading").textContent = formatLabel(state.activeFormat);
+  const visibleRecords = state.filtered.slice(0, state.visibleLimit);
+  $("#recordCards").innerHTML = state.filtered.length ? visibleRecords.map((record) => `
+    <article class="record-card" data-id="${escapeHtml(record.id)}">
+      <button class="card-main" type="button" data-view-id="${escapeHtml(record.id)}">
+        <span class="thumb">${coverImage(record.cover)}</span>
+        <span class="record-copy">
+          <h3>${escapeHtml(record.artist || "Unknown artist")}</h3>
+          <p>${escapeHtml(record.title || "Untitled Release")}</p>
+          <span class="record-meta">
+            <span>${escapeHtml(displayFormat(record.format) || "-")}</span>
+            <span>${escapeHtml([record.country, record.year].filter(Boolean).join(" / ") || "-")}</span>
+            ${record.catalogueNumber ? `<span>${escapeHtml(record.catalogueNumber)}</span>` : ""}
+            ${record.label ? `<span>${escapeHtml(record.label)}</span>` : ""}
+          </span>
+        </span>
+      </button>
+      <div class="card-actions">
+        <button type="button" data-view-id="${escapeHtml(record.id)}">View</button>
+        <button type="button" data-edit-id="${escapeHtml(record.id)}">Edit</button>
+      </div>
+    </article>
+  `).join("") : `<div class="tool-panel"><p>No records match the current search.</p></div>`;
+  if (state.filtered.length > visibleRecords.length) {
+    $("#recordCards").insertAdjacentHTML("beforeend", `<button id="loadMoreRecords" type="button">Load more (${visibleRecords.length} of ${state.filtered.length})</button>`);
+    $("#loadMoreRecords").addEventListener("click", () => {
+      state.visibleLimit += 120;
+      renderCards();
+    });
+  }
+  $$("[data-view-id]").forEach((button) => button.addEventListener("click", () => openDetail(button.dataset.viewId)));
+  $$("[data-edit-id]").forEach((button) => button.addEventListener("click", () => editRecord(button.dataset.editId)));
+}
+
+function renderAll() {
+  refreshOptions();
+  renderStats();
+  renderCards();
+}
+
+function factRows(record) {
+  return [
+    ["Format", displayFormat(record.format)],
+    ["Genre", record.genre],
+    ["Release Date", record.year],
+    ["Label", record.label],
+    ["Catalogue No.", record.catalogueNumber],
+    ["Bar Code", record.barCode],
+    ["Speed", record.speed],
+    ["Signed", record.signed || "No"],
+    ["Sealed", record.sealed || "No"],
+    ["Promo", record.promo || "No"],
+    ["Remaster", record.remaster || "No"],
+    ["Live", record.live || "No"],
+    ["Tracks", record.tracks],
+    ["Copies", record.copies],
+    ["Value", record.value ? formatMoney(record.value) : ""],
+    ["Country", record.country],
+    ["Matrix No.", record.matrixNumber],
+    ["Vinyl Colour", record.vinylColour],
+    ["Limited Edition", record.limitedEdition || "No"],
+    ["Limited No.", record.limitedNumber || record.limitedTotal ? `${formatLimitedNumber(record.limitedNumber) || "?"} of ${formatLimitedNumber(record.limitedTotal) || "?"}` : ""],
+    ["Notes", record.notes],
+    ["Release Info", record.releaseInfo]
+  ];
+}
+
+function openDetail(id) {
+  const record = state.records.find((item) => item.id === id);
+  if (!record) return;
+  state.selectedId = id;
+  $("#detailContent").innerHTML = `
+    <div class="detail-hero">
+      <button class="detail-cover" type="button">${coverImage(record.cover)}</button>
+      <div>
+        <p class="muted">${escapeHtml(record.artist || "Unknown artist")}</p>
+        <h2>${escapeHtml(record.title || "Untitled Release")}</h2>
+        <div class="record-meta">
+          <span>${escapeHtml(displayFormat(record.format) || "-")}</span>
+          <span>${escapeHtml([record.country, record.year].filter(Boolean).join(" / ") || "-")}</span>
+        </div>
+        <button id="editFromDetail" class="primary" type="button">Edit Record</button>
+      </div>
+    </div>
+    <dl class="fact-list">${factRows(record).filter(([, value]) => value !== "").map(([name, value]) => `<div class="fact"><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value || "-")}</dd></div>`).join("")}</dl>
+    ${renderReadonlyTracks(record)}
+    ${renderReadonlyCredits(record)}
+  `;
+  $(".detail-cover").addEventListener("click", () => openLightbox(record.cover));
+  $("#editFromDetail").addEventListener("click", () => editRecord(record.id));
+  showScreen("detailScreen");
+}
+
+function renderReadonlyTracks(record) {
+  const rows = renumberTracksBySide(sortTracksBySide(normalizeTrackListing(record.trackListing)));
+  if (!rows.length) return "";
+  return `<section class="track-readonly"><h3>Track Listing</h3>${rows.map((track) => isTrackHeader(track)
+    ? `<div class="track-line"><strong>${escapeHtml(track.title)}</strong></div>`
+    : `<div class="track-line">${escapeHtml([track.side, track.number].filter(Boolean).join(""))}. ${escapeHtml(track.title || "-")} ${track.duration ? `<span class="muted">${escapeHtml(track.duration)}</span>` : ""}</div>`).join("")}</section>`;
+}
+
+function renderReadonlyCredits(record) {
+  const credits = normalizeCredits(record.credits);
+  const rows = Object.keys(creditGroups).filter((key) => credits[key]?.length);
+  if (!rows.length) return "";
+  return `<section class="credits-readonly"><h3>Release Credits</h3>${rows.map((key) => `<div class="credit-line"><strong>${escapeHtml(creditLabels[key])}</strong><br>${escapeHtml(credits[key].join(", "))}</div>`).join("")}</section>`;
+}
+
+function showScreen(screenId) {
+  state.activeScreen = screenId;
+  $$(".screen").forEach((screen) => { screen.hidden = screen.id !== screenId; });
+  $("#screenKicker").textContent = screenId === "toolsScreen" ? "Tools" : screenId === "formScreen" ? "Add / Edit" : "Collection";
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function readTrackEditor() {
+  const rows = $$("#trackEditor .track-card").map((card) => {
+    if (card.dataset.type === "header") return { type: "header", title: card.querySelector("[data-field='header']").value.trim() };
+    return {
+      type: "track",
+      side: normalizeTrackSide(card.querySelector("[data-field='side']").value),
+      number: "",
+      title: card.querySelector("[data-field='title']").value.trim(),
+      duration: formatTrackDuration(card.querySelector("[data-field='duration']").value)
+    };
+  }).filter((track) => isTrackHeader(track) ? track.title : (track.side || track.title || track.duration));
+  return renumberTracksBySide(sortTracksBySide(rows));
+}
+
+function updateTrackTotal() {
+  const total = readTrackEditor().reduce((sum, track) => sum + (isTrackHeader(track) ? 0 : trackDurationSeconds(track.duration)), 0);
+  $("#trackTotal").textContent = `Total ${formatTotalDuration(total)}`;
+  fields.tracks.value = countTrackRows(readTrackEditor()) || fields.tracks.value;
+}
+
+function renderTrackEditor(rows = []) {
+  const normalized = renumberTracksBySide(sortTracksBySide(normalizeTrackListing(rows)));
+  $("#trackEditor").innerHTML = normalized.map((track, index) => isTrackHeader(track) ? `
+    <div class="track-card" data-type="header">
+      <label class="field"><span>Header</span><input data-field="header" value="${escapeHtml(track.title)}" placeholder="Section header"></label>
+      <button class="remove-row" type="button" data-index="${index}">Remove Header</button>
+    </div>
+  ` : `
+    <div class="track-card" data-type="track">
+      <div class="track-fields">
+        <label class="field"><span>Side</span><input data-field="side" value="${escapeHtml(track.side || "A")}"></label>
+        <label class="field"><span>No.</span><input data-field="number" value="${escapeHtml(track.number)}" readonly></label>
+        <label class="field"><span>Duration</span><input data-field="duration" inputmode="numeric" value="${escapeHtml(track.duration)}" placeholder="03:45"></label>
+      </div>
+      <label class="field"><span>Track Title</span><input data-field="title" value="${escapeHtml(track.title)}"></label>
+      <button class="remove-row" type="button" data-index="${index}">Remove Track</button>
+    </div>
+  `).join("");
+  $$("#trackEditor input").forEach((input) => input.addEventListener("input", updateTrackTotal));
+  $$("#trackEditor [data-field='duration']").forEach((input) => input.addEventListener("blur", (event) => {
+    event.target.value = formatTrackDuration(event.target.value);
+    updateTrackTotal();
+  }));
+  $$(".remove-row").forEach((button) => button.addEventListener("click", () => {
+    const rows = readTrackEditor();
+    rows.splice(Number(button.dataset.index), 1);
+    renderTrackEditor(rows);
+  }));
+  updateTrackTotal();
+}
+
+function renderCreditsEditor(credits = {}) {
+  const normalized = normalizeCredits(credits);
+  $("#creditsEditor").innerHTML = Object.keys(creditGroups).map((key) => `
+    <div class="field">
+      <span>${escapeHtml(creditLabels[key])}</span>
+      ${Array.from({ length: creditGroups[key] }, (_, index) => `<input data-credit="${key}" value="${escapeHtml(normalized[key][index] || "")}">`).join("")}
+    </div>
+  `).join("");
+}
+
+function readCreditsEditor() {
+  return normalizeCredits(Object.fromEntries(Object.keys(creditGroups).map((key) => [key, $$(`[data-credit="${key}"]`).map((input) => input.value)])));
+}
+
+function nextTrackSideForCurrentFormat(rows) {
+  const format = stringValue(currentStoredFormat()).toLowerCase();
+  const trackCount = rows.filter((row) => !isTrackHeader(row)).length;
+  if ((format.includes("7") || format.includes("flexi")) && trackCount > 0 && trackCount < 3) return "B";
+  const lastTrack = [...rows].reverse().find((row) => !isTrackHeader(row));
+  return lastTrack?.side || "A";
+}
+
+function clearPendingCover() {
+  state.pendingCoverFile = null;
+  if (state.pendingCoverUrl) URL.revokeObjectURL(state.pendingCoverUrl);
+  state.pendingCoverUrl = "";
+  $("#coverInput").value = "";
+}
+
+function setForm(record = {}) {
+  const normalized = normalizeImportedRecord(record);
+  fields.recordId.value = record.id || "";
+  fields.artist.value = normalized.artist;
+  fields.title.value = normalized.title;
+  fields.genre.value = normalized.genre;
+  fields.format.value = record.format ? dropdownFormatValue(normalized.format) : "";
+  fields.label.value = normalized.label;
+  fields.catalogueNumber.value = normalized.catalogueNumber;
+  fields.year.value = normalized.year;
+  fields.country.value = normalized.country;
+  fields.speed.value = normalized.speed;
+  fields.tracks.value = normalized.tracks || "";
+  fields.copies.value = normalized.copies || "";
+  fields.value.value = normalized.value;
+  fields.signed.value = normalized.signed;
+  fields.sealed.value = normalized.sealed;
+  fields.promo.value = normalized.promo;
+  fields.remaster.value = normalized.remaster;
+  fields.live.value = normalized.live;
+  fields.limitedEdition.value = normalized.limitedEdition;
+  fields.limitedNumber.value = formatLimitedNumber(normalized.limitedNumber);
+  fields.limitedTotal.value = formatLimitedNumber(normalized.limitedTotal);
+  fields.vinylColour.value = normalized.vinylColour;
+  fields.barCode.value = normalized.barCode;
+  fields.matrixNumber.value = normalized.matrixNumber;
+  fields.cover.value = normalized.cover;
+  fields.notes.value = normalized.notes;
+  fields.releaseInfo.value = normalized.releaseInfo;
+  renderTrackEditor(normalized.trackListing);
+  renderCreditsEditor(normalized.credits);
+  updateCoverPreview();
+  $("#deleteRecord").hidden = !record.id;
+  $("#formMode").textContent = record.id ? "Edit Record" : "Add Record";
+  $("#formTitle").textContent = record.id ? `${normalized.artist || "Unknown artist"} - ${normalized.title || "Untitled Release"}` : "Release Details";
+}
+
+function updateCoverPreview() {
+  $("#formCoverPreview").innerHTML = coverImage(state.pendingCoverUrl || fields.cover.value);
+}
+
+function readFormRecord() {
+  const existing = state.records.find((record) => record.id === fields.recordId.value) || {};
+  const listing = readTrackEditor();
+  return normalizeImportedRecord({
+    ...existing,
+    id: fields.recordId.value || crypto.randomUUID(),
+    artist: fields.artist.value.trim(),
+    title: fields.title.value.trim(),
+    genre: fields.genre.value,
+    format: currentStoredFormat(),
+    label: fields.label.value.trim(),
+    catalogueNumber: fields.catalogueNumber.value.trim(),
+    year: fields.year.value,
+    country: fields.country.value.trim(),
+    speed: fields.speed.value,
+    tracks: countTrackRows(listing) || Number(fields.tracks.value) || "",
+    copies: Number(fields.copies.value) || "",
+    value: fields.value.value,
+    signed: fields.signed.value,
+    sealed: fields.sealed.value,
+    promo: fields.promo.value,
+    remaster: fields.remaster.value,
+    live: fields.live.value,
+    limitedEdition: fields.limitedEdition.value,
+    limitedNumber: cleanLimitedNumber(fields.limitedNumber.value),
+    limitedTotal: cleanLimitedNumber(fields.limitedTotal.value),
+    vinylColour: fields.vinylColour.value.trim(),
+    barCode: fields.barCode.value.trim(),
+    matrixNumber: fields.matrixNumber.value.trim(),
+    cover: fields.cover.value.trim(),
+    notes: fields.notes.value.trim(),
+    releaseInfo: fields.releaseInfo.value.trim(),
+    credits: readCreditsEditor(),
+    trackListing: listing,
+    addedAt: existing.addedAt || new Date().toISOString()
+  });
+}
+
+function safeFolderName(value) {
+  return stringValue(value).replace(/["<>:/\\|?*]/g, "").replace(/\s+/g, " ").trim() || "Unknown";
+}
+
+async function attachCover(record) {
+  if (!state.pendingCoverFile) return record;
+  const formatFolder = safeFolderName(displayFormat(record.format));
+  const fileName = state.pendingCoverFile.name;
+  if (window.vinylVault?.saveCoverFile) {
+    const cover = await window.vinylVault.saveCoverFile({ format: formatFolder, fileName, buffer: await state.pendingCoverFile.arrayBuffer() });
+    return { ...record, cover };
+  }
+  return { ...record, cover: fields.cover.value || `Covers/${formatFolder}/${fileName}` };
+}
+
+function exportFormat(format) {
+  if (format === "7\"") return "7' Vinyl";
+  if (format === "10\"") return "10' Vinyl";
+  if (format === "12\"") return "12' Vinyl";
+  return format;
+}
+
+function buildDatabasePayload() {
+  return {
+    metadata: {
+      sourceFile: "Vinyl Vault",
+      sourceSheet: "Vinyl Vault",
+      recordCount: state.records.length,
+      fields: ["artist", "title", "genre", "format", "year", "label", "catalogueNumber", "barCode", "speed", "signed", "sealed", "promo", "remaster", "live", "tracks", "copies", "value", "country", "matrixNumber", "vinylColour", "limitedNumber", "limitedTotal", "limitedEdition", "notes", "releaseInfo", "credits", "trackListing", "cover"],
+      fieldMap: {
+        artist: "Artist",
+        title: "Title",
+        genre: "Genre",
+        format: "Format",
+        year: "Release Date",
+        label: "Label",
+        catalogueNumber: "Catalogue Number",
+        barCode: "Bar Code",
+        speed: "Speed",
+        signed: "Signed",
+        sealed: "Sealed",
+        promo: "Promo",
+        remaster: "Remaster",
+        live: "Live",
+        tracks: "Tracks",
+        copies: "Copies",
+        value: "Value",
+        country: "Country",
+        matrixNumber: "Matrix No.",
+        vinylColour: "Vinyl Colour",
+        limitedNumber: "Limited Edition Number",
+        limitedTotal: "Limited Edition Total",
+        limitedEdition: "Limited Edition",
+        notes: "Notes",
+        releaseInfo: "Release Info",
+        credits: "Release Credits",
+        trackListing: "Track Listing",
+        cover: "Cover"
+      },
+      exportedAt: new Date().toISOString()
+    },
+    records: state.records.map((record) => ({
+      artist: record.artist,
+      title: record.title,
+      genre: record.genre,
+      format: exportFormat(record.format),
+      year: record.year ? Number(record.year) || record.year : "",
+      label: record.label,
+      catalogueNumber: record.catalogueNumber,
+      barCode: record.barCode,
+      speed: record.speed,
+      signed: record.signed || "No",
+      sealed: record.sealed || "No",
+      promo: record.promo || "No",
+      remaster: record.remaster || "No",
+      live: record.live || "No",
+      tracks: Number(record.tracks) || 0,
+      copies: Number(record.copies) || 0,
+      value: cleanMoney(record.value),
+      country: record.country,
+      matrixNumber: record.matrixNumber,
+      vinylColour: record.vinylColour,
+      limitedNumber: record.limitedNumber,
+      limitedTotal: record.limitedTotal,
+      limitedEdition: record.limitedEdition || "No",
+      notes: stringValue(record.notes),
+      releaseInfo: stringValue(record.releaseInfo),
+      credits: normalizeCredits(record.credits),
+      trackListing: normalizeTrackListing(record.trackListing),
+      cover: record.cover
+    }))
+  };
+}
+
+function downloadJson(payload, fileName) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+function openLightbox(src) {
+  const displaySrc = coverDisplaySrc(src);
+  if (!displaySrc || displaySrc === blankCover) return;
+  $("#lightboxImage").src = displaySrc;
+  $("#coverLightbox").hidden = false;
+}
+
+function newRecord() {
+  clearPendingCover();
+  if (!state.activeFormat) state.activeFormat = "Albums";
+  setForm({
+    format: formatAliases[defaultFormatForActiveTab()] || defaultFormatForActiveTab(),
+    signed: "No",
+    sealed: "No",
+    promo: "No",
+    remaster: "No",
+    live: "No",
+    limitedEdition: "No",
+    trackListing: []
+  });
+  applyFormatDefaults();
+  showScreen("formScreen");
+}
+
+function editRecord(id) {
+  const record = state.records.find((item) => item.id === id);
+  if (!record) return;
+  clearPendingCover();
+  setForm(record);
+  showScreen("formScreen");
+}
+
+async function saveForm(event) {
+  event.preventDefault();
+  let record = readFormRecord();
+  if (!record.artist || !record.title) {
+    alert("Artist and Title are required before saving a release.");
+    return;
+  }
+  if (!record.format) {
+    alert("Choose a format before saving this release.");
+    return;
+  }
+  try {
+    record = await attachCover(record);
+  } catch (error) {
+    alert(`Cover image was not saved: ${error.message}`);
+    return;
+  }
+  const index = state.records.findIndex((item) => item.id === record.id);
+  if (index >= 0) state.records[index] = record;
+  else state.records.unshift(record);
+  if (!recordMatchesActiveFormat(record)) {
+    state.activeFormat = tabFormat(record.format) || storedFormatLabel(record.format) || state.activeFormat;
+  }
+  clearPendingCover();
+  saveLocal(true, "Release saved locally. Export or Save Database to write a JSON file.");
+  renderAll();
+  openDetail(record.id);
+}
+
+function importPayload(payload, message) {
+  const incoming = Array.isArray(payload) ? payload : payload.records;
+  if (!Array.isArray(incoming)) throw new Error("No records array found.");
+  state.records = incoming.map(normalizeImportedRecord);
+  saveLocal(true, message || `Imported ${state.records.length} records.`);
+  renderAll();
+  showScreen("collectionScreen");
+}
+
+function setupEvents() {
+  $("#sortSelect").innerHTML = `
+    <option value="artist">Artist, release date</option>
+    <option value="title">Title</option>
+    <option value="date-asc">Release date oldest first</option>
+    <option value="date-desc">Release date newest first</option>
+    <option value="format">Format</option>
+    <option value="value">Value high to low</option>
+  `;
+  $("#formatTabSelect").addEventListener("change", () => setActiveFormat($("#formatTabSelect").value));
+  $("#newRecordTop").addEventListener("click", newRecord);
+  $("#toolsTop").addEventListener("click", () => showScreen("toolsScreen"));
+  $("#recordForm").addEventListener("submit", saveForm);
+  $("#cancelEdit").addEventListener("click", () => showScreen(state.selectedId ? "detailScreen" : "collectionScreen"));
+  $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => showScreen(button.dataset.backTo + "Screen")));
+  ["searchInput", "formatFilter", "countryFilter", "artistFilter", "labelFilter", "sortSelect"].forEach((id) => $(`#${id}`).addEventListener("input", () => {
+    state.visibleLimit = 120;
+    renderCards();
+  }));
+  $("#clearSearch").addEventListener("click", () => { $("#searchInput").value = ""; state.visibleLimit = 120; renderCards(); });
+  $("#addTrack").addEventListener("click", () => {
+    const rows = readTrackEditor();
+    rows.push({ type: "track", side: nextTrackSideForCurrentFormat(rows), title: "", duration: "" });
+    renderTrackEditor(rows);
+  });
+  $("#addHeader").addEventListener("click", () => {
+    const rows = readTrackEditor();
+    rows.push({ type: "header", title: "" });
+    renderTrackEditor(rows);
+  });
+  $("#coverInput").addEventListener("change", () => {
+    const [file] = $("#coverInput").files;
+    clearPendingCover();
+    if (!file) return;
+    state.pendingCoverFile = file;
+    state.pendingCoverUrl = URL.createObjectURL(file);
+    if (!fields.cover.value) fields.cover.value = `Covers/${safeFolderName(displayFormat(formatAliases[fields.format.value] || fields.format.value))}/${file.name}`;
+    updateCoverPreview();
+  });
+  fields.cover.addEventListener("input", updateCoverPreview);
+  fields.format.addEventListener("change", applyFormatDefaults);
+  fields.format.addEventListener("blur", applyFormatDefaults);
+  fields.vinylColour.addEventListener("change", () => {
+    const colour = fields.vinylColour.value.trim().toLowerCase();
+    if (colour && colour !== "black") fields.limitedEdition.value = "Yes";
+  });
+  $("#removeCover").addEventListener("click", () => {
+    if (!confirm("Remove this cover image from this release? The image file itself will not be deleted.")) return;
+    clearPendingCover();
+    fields.cover.value = "";
+    updateCoverPreview();
+  });
+  $("#deleteRecord").addEventListener("click", () => {
+    const id = fields.recordId.value;
+    if (!id) return;
+    const record = state.records.find((item) => item.id === id);
+    if (!confirm(`Delete ${record?.artist || ""} - ${record?.title || "this release"}?`)) return;
+    state.records = state.records.filter((item) => item.id !== id);
+    state.selectedId = "";
+    saveLocal(true, "Release deleted locally. Export or Save Database to write a JSON file.");
+    renderAll();
+    showScreen("collectionScreen");
+  });
+  $("#importInput").addEventListener("change", () => {
+    const [file] = $("#importInput").files;
+    if (!file) return;
+    const reader = new FileReader();
+    reader.addEventListener("load", () => {
+      try {
+        importPayload(JSON.parse(reader.result), `Imported ${file.name}.`);
+      } catch (error) {
+        $("#dataStatus").textContent = `Import failed: ${error.message}`;
+      } finally {
+        $("#importInput").value = "";
+      }
+    });
+    reader.readAsText(file);
+  });
+  $("#loadBundledDatabase").addEventListener("click", async () => {
+    try {
+      const records = await loadDatabaseFromDesktopOrFetch();
+      importPayload({ records }, "Loaded local Vinyl Vault database.");
+      localStorage.removeItem(dirtyKey);
+    } catch (error) {
+      $("#dataStatus").textContent = `Local database load failed: ${error.message}. Use Import JSON Database instead.`;
+    }
+  });
+  $("#saveDatabase").addEventListener("click", async () => {
+    if (!window.vinylVault?.saveDatabase) {
+      $("#dataStatus").textContent = "Direct database saving is only available in the desktop Electron app. Use Export Database on mobile browsers.";
+      return;
+    }
+    if (!confirm("Overwrite your Vinyl Vault database file?")) return;
+    try {
+      await window.vinylVault.saveDatabase(buildDatabasePayload());
+      localStorage.removeItem(dirtyKey);
+      $("#dataStatus").textContent = "Database saved.";
+    } catch (error) {
+      $("#dataStatus").textContent = `Save failed: ${error.message}`;
+    }
+  });
+  $("#exportDatabase").addEventListener("click", () => downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json"));
+  $("#backupDatabase").addEventListener("click", () => downloadJson(buildDatabasePayload(), `Vinyl_Vault_database_backup_${new Date().toISOString().slice(0, 10)}.json`));
+  $("#resetDropdowns").addEventListener("click", () => { refreshOptions(); $("#dataStatus").textContent = "Dropdowns rebuilt from current records."; });
+  $("#clearLocalData").addEventListener("click", () => {
+    if (!confirm("Clear all local mobile data? Export first if you need a backup.")) return;
+    localStorage.removeItem(storeKey);
+    localStorage.removeItem(dirtyKey);
+    state.records = [];
+    renderAll();
+    $("#dataStatus").textContent = "Local mobile data cleared.";
+  });
+  $("#saveDiscogsToken").addEventListener("click", () => {
+    const token = $("#discogsToken").value.trim();
+    if (token) localStorage.setItem(discogsTokenKey, token);
+    else localStorage.removeItem(discogsTokenKey);
+    $("#dataStatus").textContent = token ? "Discogs token saved locally." : "Discogs token cleared.";
+  });
+  $("#closeLightbox").addEventListener("click", () => { $("#coverLightbox").hidden = true; $("#lightboxImage").removeAttribute("src"); });
+  $("#coverLightbox").addEventListener("click", (event) => {
+    if (event.target === $("#coverLightbox")) $("#closeLightbox").click();
+  });
+}
+
+async function init() {
+  setupEvents();
+  $("#discogsToken").value = localStorage.getItem(discogsTokenKey) || "";
+  state.records = loadLocal();
+  if (!state.records.length) {
+    try {
+      const records = await loadDatabaseFromDesktopOrFetch();
+      state.records = records.map(normalizeImportedRecord);
+      saveLocal(false, "Loaded local Vinyl Vault database.");
+    } catch {
+      $("#dataStatus").textContent = "No local browser data loaded. Import Vinyl_Vault_database.json to begin.";
+    }
+  } else if (localStorage.getItem(dirtyKey) === "true") {
+    $("#dataStatus").textContent = "Unsaved local mobile changes loaded. Export or save the database when ready.";
+  }
+  renderAll();
+}
+
+init();

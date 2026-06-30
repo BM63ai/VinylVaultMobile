@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 110">
+  <rect x="34" y="16" width="72" height="88" rx="6" fill="#11161d" stroke="#5f6a75" stroke-width="3"/>
+  <rect x="42" y="26" width="56" height="66" rx="3" fill="#1d2530"/>
+  <circle cx="70" cy="60" r="20" fill="#07090c" stroke="#8b98a5" stroke-width="3"/>
+  <circle cx="70" cy="60" r="6" fill="#8b98a5"/>
+  <text x="70" y="38" text-anchor="middle" font-family="Segoe UI, Arial" font-size="13" font-weight="800" fill="#d8ab5a">DVD</text>
+</svg>

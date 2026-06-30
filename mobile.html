@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>Vinyl Vault Mobile</title>
+    <link rel="stylesheet" href="mobile.css">
+  </head>
+  <body>
+    <div class="mobile-app">
+      <header class="app-header">
+        <img src="assets/vinyl-vault-logo.jpeg" alt="Vinyl Vault" class="app-logo">
+        <div>
+          <p id="screenKicker">Collection</p>
+          <h1>Vinyl Vault</h1>
+        </div>
+        <div class="header-actions">
+          <button id="newRecordTop" type="button" class="icon-action" aria-label="New record">+</button>
+          <button id="toolsTop" type="button" class="icon-action" aria-label="Tools">...</button>
+        </div>
+      </header>
+
+      <main id="appMain" class="app-main">
+        <section id="collectionScreen" class="screen">
+          <div class="stats-grid" aria-label="Collection summary">
+            <div><span>Total</span><strong id="statTotal">0</strong></div>
+            <div><span>Formats</span><strong id="statFormats">0</strong></div>
+            <div><span>Artists</span><strong id="statArtists">0</strong></div>
+            <div><span>Value</span><strong id="statValue">-</strong></div>
+          </div>
+
+          <div id="collectionTools" class="tool-panel">
+            <label class="field compact">
+              <span>Search</span>
+              <div class="inline-input">
+                <input id="searchInput" type="search" placeholder="Artist, title, label, catalogue no.">
+                <button id="clearSearch" type="button" aria-label="Clear search">x</button>
+              </div>
+            </label>
+            <div class="filter-grid">
+              <label class="field"><span>Subtype</span><select id="formatFilter"></select></label>
+              <label class="field"><span>Country</span><select id="countryFilter"></select></label>
+              <label class="field"><span>Artist</span><select id="artistFilter"></select></label>
+              <label class="field"><span>Label</span><select id="labelFilter"></select></label>
+              <label class="field wide"><span>Sort</span><select id="sortSelect"></select></label>
+            </div>
+          </div>
+
+          <div id="collectionResultsHeader" class="section-bar">
+            <h2 id="resultHeading">Collection</h2>
+            <span id="resultCount">0 records</span>
+          </div>
+          <div id="recordCards" class="record-list"></div>
+
+          <div class="format-nav" aria-label="Format categories">
+            <div id="formatTabs" class="format-tabs" role="tablist" aria-label="Vinyl Vault formats"></div>
+            <label class="field format-picker">
+              <span>Formats</span>
+              <select id="formatTabSelect"></select>
+            </label>
+          </div>
+        </section>
+
+        <section id="detailScreen" class="screen" hidden>
+          <button class="back-button" type="button" data-back-to="collection">Back to collection</button>
+          <article id="detailContent" class="detail-view"></article>
+        </section>
+
+        <section id="formScreen" class="screen" hidden>
+          <form id="recordForm" class="record-form">
+            <input id="recordId" type="hidden">
+            <div class="form-title-row">
+              <div>
+                <p id="formMode">Add Record</p>
+                <h2 id="formTitle">Release Details</h2>
+              </div>
+              <button id="cancelEdit" type="button">Cancel</button>
+            </div>
+
+            <details open>
+              <summary>Main Release Info</summary>
+              <div class="form-grid">
+                <label class="field"><span>Artist</span><input id="artist" required list="artistOptions"></label>
+                <label class="field"><span>Title</span><input id="title" required></label>
+                <label class="field"><span>Genre</span><input id="genre" list="genreOptions"></label>
+                <label class="field"><span>Format</span><input id="format" required list="formatOptions"></label>
+                <label class="field"><span>Label</span><input id="label" list="labelOptions"></label>
+                <label class="field"><span>Catalogue Number</span><input id="catalogueNumber"></label>
+              </div>
+            </details>
+
+            <details>
+              <summary>Country / Date / Pressing</summary>
+              <div class="form-grid">
+                <label class="field"><span>Release Date</span><input id="year" inputmode="numeric" placeholder="1988 or 20/10/1978"></label>
+                <label class="field"><span>Country</span><input id="country" list="countryOptions"></label>
+                <label class="field"><span>Speed</span><input id="speed" list="speedOptions"></label>
+                <label class="field"><span>Tracks</span><input id="tracks" inputmode="numeric"></label>
+                <label class="field"><span>Copies</span><input id="copies" inputmode="numeric"></label>
+                <label class="field"><span>Value</span><input id="value" inputmode="decimal"></label>
+              </div>
+            </details>
+
+            <details>
+              <summary>Flags & Edition</summary>
+              <div class="form-grid">
+                <label class="field"><span>Signed</span><select id="signed"><option>No</option><option>Yes</option></select></label>
+                <label class="field"><span>Sealed</span><select id="sealed"><option>No</option><option>Yes</option></select></label>
+                <label class="field"><span>Promo</span><select id="promo"><option>No</option><option>Yes</option></select></label>
+                <label class="field"><span>Remaster</span><select id="remaster"><option>No</option><option>Yes</option></select></label>
+                <label class="field"><span>Live</span><select id="live"><option>No</option><option>Yes</option></select></label>
+                <label class="field"><span>Limited Edition</span><select id="limitedEdition"><option>No</option><option>Yes</option></select></label>
+                <label class="field"><span>Limited No.</span><input id="limitedNumber" inputmode="numeric"></label>
+                <label class="field"><span>Limited Total</span><input id="limitedTotal" inputmode="numeric"></label>
+                <label class="field"><span>Vinyl Colour</span><input id="vinylColour" list="vinylColourOptions"></label>
+              </div>
+            </details>
+
+            <details>
+              <summary>Barcode & Matrix</summary>
+              <div class="form-grid">
+                <label class="field"><span>Bar Code</span><input id="barCode" inputmode="numeric"></label>
+                <label class="field"><span>Matrix No.</span><input id="matrixNumber"></label>
+              </div>
+            </details>
+
+            <details open>
+              <summary>Track Listing</summary>
+              <div id="trackEditor" class="track-editor"></div>
+              <div class="track-actions">
+                <button id="addTrack" type="button">Add Track</button>
+                <button id="addHeader" type="button">Add Header</button>
+                <span id="trackTotal">Total 00:00</span>
+              </div>
+            </details>
+
+            <details>
+              <summary>Release Credits</summary>
+              <div id="creditsEditor" class="credits-editor"></div>
+            </details>
+
+            <details>
+              <summary>Cover Image</summary>
+              <div class="cover-edit">
+                <div id="formCoverPreview" class="cover-preview"></div>
+                <label class="field"><span>Cover Path</span><input id="cover"></label>
+                <label class="file-control"><span>Choose Image</span><input id="coverInput" type="file" accept="image/*"></label>
+                <button id="removeCover" type="button">Remove Cover</button>
+              </div>
+            </details>
+
+            <details>
+              <summary>Notes & Discogs Info</summary>
+              <div class="form-grid">
+                <label class="field wide"><span>Notes</span><textarea id="notes" rows="4"></textarea></label>
+                <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="6"></textarea></label>
+              </div>
+            </details>
+
+            <div class="sticky-actions">
+              <button id="deleteRecord" class="danger" type="button">Delete</button>
+              <button class="primary" type="submit">Save</button>
+            </div>
+          </form>
+        </section>
+
+        <section id="toolsScreen" class="screen" hidden>
+          <div class="tool-panel">
+            <h2>Import / Export</h2>
+            <p id="dataStatus" class="status-line">Ready.</p>
+            <label class="file-control full"><span>Import JSON Database</span><input id="importInput" type="file" accept="application/json,.json"></label>
+            <div class="button-grid">
+              <button id="loadBundledDatabase" type="button">Load Local Database</button>
+              <button id="saveDatabase" type="button">Save Database</button>
+              <button id="exportDatabase" type="button">Export Database</button>
+              <button id="backupDatabase" type="button">Download Backup</button>
+              <button id="resetDropdowns" type="button">Reset Dropdowns</button>
+              <button id="clearLocalData" class="danger" type="button">Clear Local Data</button>
+            </div>
+          </div>
+          <div class="tool-panel">
+            <h2>Discogs</h2>
+            <p class="muted">Discogs API search remains a desktop Electron feature. Mobile keeps imported Discogs fields, release info, credits, IDs, URLs, and cover paths in the database.</p>
+            <label class="field"><span>Discogs API Token</span><input id="discogsToken" type="password" autocomplete="off"></label>
+            <button id="saveDiscogsToken" type="button">Save Token Locally</button>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div id="coverLightbox" class="lightbox" hidden>
+      <button id="closeLightbox" type="button" aria-label="Close cover preview">
+        <img id="lightboxImage" alt="">
+      </button>
+    </div>
+
+    <datalist id="artistOptions"></datalist>
+    <datalist id="genreOptions"></datalist>
+    <datalist id="formatOptions"></datalist>
+    <datalist id="labelOptions"></datalist>
+    <datalist id="countryOptions"></datalist>
+    <datalist id="speedOptions"></datalist>
+    <datalist id="vinylColourOptions"></datalist>
+
+    <script src="mobile.js"></script>
+  </body>
+</html>

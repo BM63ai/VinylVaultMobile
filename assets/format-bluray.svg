@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 140 110">
+  <rect x="34" y="16" width="72" height="88" rx="6" fill="#081932" stroke="#4ca3ff" stroke-width="3"/>
+  <rect x="42" y="28" width="56" height="62" rx="3" fill="#10284d"/>
+  <path d="M54 62c10-26 31-28 37-7 3 12-8 23-26 21" fill="none" stroke="#65c8ff" stroke-width="6" stroke-linecap="round"/>
+  <text x="70" y="38" text-anchor="middle" font-family="Segoe UI, Arial" font-size="12" font-weight="800" fill="#d9f2ff">Blu-ray</text>
+</svg>
