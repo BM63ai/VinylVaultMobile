@@ -173,8 +173,8 @@ h1, h2, h3, p { margin: 0; }
 .stats-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
+  gap: 7px;
+  margin-bottom: 10px;
 }
 .stats-grid div, .tool-panel, details, .detail-view {
   border: 1px solid rgba(216, 171, 90, 0.16);
@@ -183,17 +183,17 @@ h1, h2, h3, p { margin: 0; }
 }
 .stats-grid div {
   min-width: 0;
-  padding: 12px;
+  padding: 8px 10px;
 }
 .stats-grid span, .muted, .status-line {
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.82rem;
 }
 .stats-grid strong {
   display: block;
-  margin-top: 4px;
+  margin-top: 2px;
   color: var(--blue);
-  font-size: 1.1rem;
+  font-size: 1rem;
   overflow-wrap: anywhere;
 }
 
@@ -220,6 +220,62 @@ h1, h2, h3, p { margin: 0; }
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
   gap: 8px;
+}
+
+.combo-field {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  gap: 8px;
+}
+
+.combo-field input {
+  grid-column: 1 / 2;
+}
+
+.combo-toggle {
+  grid-column: 2 / 3;
+  min-height: 44px;
+  padding: 0;
+  color: var(--gold-soft);
+  font-size: 1.15rem;
+}
+
+.combo-menu {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 45;
+  max-height: 260px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: #090f16;
+  box-shadow: 0 16px 32px rgba(0, 0, 0, 0.42);
+}
+
+.combo-menu button,
+.combo-empty {
+  width: 100%;
+  min-height: 44px;
+  display: block;
+  padding: 10px 12px;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  text-align: left;
+}
+
+.combo-menu button:active,
+.combo-menu button:focus-visible {
+  background: rgba(216, 171, 90, 0.18);
+}
+
+.combo-empty {
+  color: var(--muted);
 }
 
 .section-bar {

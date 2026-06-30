@@ -87,6 +87,8 @@ const fields = {
   releaseInfo: $("#releaseInfo")
 };
 
+const comboInputIds = ["artist", "genre", "format", "label", "country", "speed", "vinylColour"];
+
 function stringValue(value) {
   return value === null || value === undefined
     ? ""
@@ -511,6 +513,102 @@ function fillDatalist(id, values) {
   $(id).innerHTML = uniqueCleanValues(values).sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).map((value) => `<option value="${escapeHtml(value)}"></option>`).join("");
 }
 
+function datalistValues(id) {
+  return $$(`${id} option`).map((option) => option.value).filter(Boolean);
+}
+
+function comboOptionsForInput(input) {
+  const sources = {
+    artist: "#artistOptions",
+    genre: "#genreOptions",
+    format: "#formatOptions",
+    label: "#labelOptions",
+    country: "#countryOptions",
+    speed: "#speedOptions",
+    vinylColour: "#vinylColourOptions"
+  };
+  return datalistValues(sources[input.id]).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+function renderComboMenu(input) {
+  const wrapper = input.closest(".combo-field");
+  const menu = wrapper?.querySelector(".combo-menu");
+  if (!menu) return;
+  const filter = input.value.trim().toLowerCase();
+  const options = comboOptionsForInput(input)
+    .filter((value) => !filter || value.toLowerCase().includes(filter))
+    .slice(0, 80);
+  menu.innerHTML = options.length
+    ? options.map((value) => `<button type="button" data-combo-value="${escapeHtml(value)}">${escapeHtml(value)}</button>`).join("")
+    : `<div class="combo-empty">No matches</div>`;
+  menu.querySelectorAll("[data-combo-value]").forEach((button) => {
+    button.addEventListener("click", () => {
+      input.value = button.dataset.comboValue;
+      hideComboMenus();
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+      input.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  });
+}
+
+function showComboMenu(input) {
+  hideComboMenus(input);
+  renderComboMenu(input);
+  const menu = input.closest(".combo-field")?.querySelector(".combo-menu");
+  if (menu) menu.hidden = false;
+}
+
+function hideComboMenus(exceptInput = null) {
+  $$(".combo-field").forEach((wrapper) => {
+    if (exceptInput && wrapper.contains(exceptInput)) return;
+    const menu = wrapper.querySelector(".combo-menu");
+    if (menu) menu.hidden = true;
+  });
+}
+
+function setupMobileCombos() {
+  comboInputIds.forEach((id) => {
+    const input = fields[id];
+    if (!input || input.closest(".combo-field")) return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "combo-field";
+    input.parentNode.insertBefore(wrapper, input);
+    wrapper.appendChild(input);
+    input.removeAttribute("list");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "combo-toggle";
+    button.setAttribute("aria-label", `Show ${id} options`);
+    button.textContent = "⌄";
+    const menu = document.createElement("div");
+    menu.className = "combo-menu";
+    menu.hidden = true;
+    wrapper.append(button, menu);
+    button.addEventListener("click", () => {
+      if (menu.hidden) showComboMenu(input);
+      else menu.hidden = true;
+    });
+    input.addEventListener("focus", () => showComboMenu(input));
+    input.addEventListener("input", () => showComboMenu(input));
+  });
+  document.addEventListener("click", (event) => {
+    if (!event.target.closest(".combo-field")) hideComboMenus();
+  });
+}
+
+function setupAccordionSections() {
+  const sections = $$("#recordForm details");
+  sections.forEach((section, index) => {
+    section.open = index === 0;
+    section.addEventListener("toggle", () => {
+      if (!section.open) return;
+      sections.forEach((other) => {
+        if (other !== section) other.open = false;
+      });
+    });
+  });
+}
+
 function renderFormatTabs() {
   const formats = allMobileFormats();
   if (state.activeFormat && !formats.includes(state.activeFormat)) state.activeFormat = "";
@@ -552,9 +650,10 @@ function refreshOptions() {
   fillDatalist("#countryOptions", countryValues);
   fillDatalist("#speedOptions", ["33 1/3 RPM", "45 RPM", ...state.records.map((record) => record.speed).filter(Boolean)]);
   fillDatalist("#vinylColourOptions", [...vinylColours, ...state.records.map((record) => record.vinylColour).filter(Boolean)]);
+  $$(".combo-field input").forEach(renderComboMenu);
   renderFormatTabs();
   const subtypeOptions = subtypeOptionsForActiveFormat();
-  $("#formatFilter").innerHTML = optionHtml(subtypeOptions, subtypeOptions.includes(selectedSubtype) ? selectedSubtype : "", "All subtypes");
+  $("#formatFilter").innerHTML = optionHtml(subtypeOptions, subtypeOptions.includes(selectedSubtype) ? selectedSubtype : "", "All formats");
   $("#countryFilter").innerHTML = optionHtml(uniqueCleanValues(countryValues).sort(), $("#countryFilter").value, "All countries");
   $("#artistFilter").innerHTML = optionHtml(uniqueCleanValues(artists).sort((a, b) => sortArtist(a).localeCompare(sortArtist(b))), $("#artistFilter").value, "All artists");
   $("#labelFilter").innerHTML = optionHtml(uniqueCleanValues(labels).sort(), $("#labelFilter").value, "All labels");
@@ -1099,6 +1198,8 @@ function setupEvents() {
     <option value="format">Format</option>
     <option value="value">Value high to low</option>
   `;
+  setupMobileCombos();
+  setupAccordionSections();
   $("#formatTabSelect").addEventListener("change", () => setActiveFormat($("#formatTabSelect").value));
   $("#newRecordTop").addEventListener("click", newRecord);
   $("#toolsTop").addEventListener("click", () => showScreen("toolsScreen"));
