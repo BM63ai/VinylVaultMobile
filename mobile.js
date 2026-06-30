@@ -466,9 +466,18 @@ function normalizeImportedRecord(record = {}) {
 }
 
 function saveLocal(markDirty = true, message = "") {
-  localStorage.setItem(storeKey, JSON.stringify(state.records));
-  if (markDirty) localStorage.setItem(dirtyKey, "true");
-  if (message) $("#dataStatus").textContent = message;
+  try {
+    localStorage.setItem(storeKey, JSON.stringify(state.records));
+    if (markDirty) localStorage.setItem(dirtyKey, "true");
+    if (message) $("#dataStatus").textContent = message;
+    return true;
+  } catch (error) {
+    const sessionNote = markDirty
+      ? "Records are loaded for this session only. Use Export Database or Download Backup after making changes."
+      : "Records are loaded for this session only.";
+    $("#dataStatus").textContent = `${message || "Database loaded."} Browser storage is full on this device, so it was not saved locally. ${sessionNote}`;
+    return false;
+  }
 }
 
 function loadLocal() {
@@ -1268,6 +1277,10 @@ function setupEvents() {
       } finally {
         $("#importInput").value = "";
       }
+    });
+    reader.addEventListener("error", () => {
+      $("#dataStatus").textContent = "Import failed: this browser could not read the selected JSON file.";
+      $("#importInput").value = "";
     });
     reader.readAsText(file);
   });
