@@ -229,7 +229,7 @@ h1, h2, h3, p { margin: 0; }
   min-width: 0;
   gap: 6px;
 }
-.field.wide, .filter-grid .wide { grid-column: 1 / -1; }
+.field.wide, .filter-grid .wide, .form-grid .wide { grid-column: 1 / -1; }
 .inline-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;

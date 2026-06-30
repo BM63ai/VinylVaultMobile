@@ -560,11 +560,24 @@ function renderComboMenu(input) {
   menu.querySelectorAll("[data-combo-value]").forEach((button) => {
     button.addEventListener("click", () => {
       input.value = button.dataset.comboValue;
-      hideComboMenus();
-      input.dispatchEvent(new Event("input", { bubbles: true }));
       input.dispatchEvent(new Event("change", { bubbles: true }));
+      hideComboMenus();
     });
   });
+}
+
+function searchDiscogsFromMobileForm() {
+  const terms = [
+    fields.artist.value,
+    fields.title.value,
+    fields.catalogueNumber.value
+  ].map((value) => value.trim()).filter(Boolean);
+  if (!terms.length) {
+    alert("Enter an artist, title, or catalogue number before searching Discogs.");
+    return;
+  }
+  const url = `https://www.discogs.com/search/?q=${encodeURIComponent(terms.join(" "))}&type=all`;
+  window.open(url, "_blank", "noopener");
 }
 
 function showComboMenu(input) {
@@ -1216,6 +1229,7 @@ function setupEvents() {
   $("#formatTabSelect").addEventListener("change", () => setActiveFormat($("#formatTabSelect").value));
   $("#newRecordTop").addEventListener("click", newRecord);
   $("#toolsTop").addEventListener("click", () => showScreen("toolsScreen"));
+  $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);
   $("#recordForm").addEventListener("submit", saveForm);
   $("#cancelEdit").addEventListener("click", () => showScreen(state.selectedId ? "detailScreen" : "collectionScreen"));
   $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => showScreen(button.dataset.backTo + "Screen")));
