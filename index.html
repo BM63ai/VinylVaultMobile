@@ -175,11 +175,10 @@
           <div class="tool-panel">
             <h2>Import / Export</h2>
             <p id="dataStatus" class="status-line">Ready.</p>
-            <label class="file-control full"><span>Import JSON Database</span><input id="importInput" type="file" accept="application/json,.json"></label>
+            <input id="importInput" class="hidden-file-input" type="file" accept="application/json,.json">
             <div class="button-grid">
-              <button id="loadBundledDatabase" type="button">Load Local Database</button>
+              <button id="loadDatabase" type="button">Load Database</button>
               <button id="saveDatabase" type="button">Save Database</button>
-              <button id="exportDatabase" type="button">Export Database</button>
               <button id="resetDropdowns" type="button">Reset Dropdowns</button>
               <button id="clearLocalData" class="danger" type="button">Clear Local Data</button>
             </div>

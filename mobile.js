@@ -1286,15 +1286,7 @@ function setupEvents() {
     });
     reader.readAsText(file);
   });
-  $("#loadBundledDatabase").addEventListener("click", async () => {
-    try {
-      const records = await loadDatabaseFromDesktopOrFetch();
-      importPayload({ records }, "Loaded local Vinyl Vault database.");
-      localStorage.removeItem(dirtyKey);
-    } catch (error) {
-      $("#dataStatus").textContent = `Local database load failed: ${error.message}. Use Import JSON Database instead.`;
-    }
-  });
+  $("#loadDatabase").addEventListener("click", () => $("#importInput").click());
   $("#saveDatabase").addEventListener("click", async () => {
     if (!window.vinylVault?.saveDatabase) {
       downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json");
@@ -1311,10 +1303,9 @@ function setupEvents() {
       $("#dataStatus").textContent = `Save failed: ${error.message}`;
     }
   });
-  $("#exportDatabase").addEventListener("click", () => downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json"));
   $("#resetDropdowns").addEventListener("click", () => { refreshOptions(); $("#dataStatus").textContent = "Dropdowns rebuilt from current records."; });
   $("#clearLocalData").addEventListener("click", () => {
-    if (!confirm("Clear all local mobile data? Export first if you need a backup.")) return;
+    if (!confirm("Clear all local mobile data? Save Database first if you need a backup.")) return;
     localStorage.removeItem(storeKey);
     localStorage.removeItem(dirtyKey);
     state.records = [];
