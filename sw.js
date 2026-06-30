@@ -6,6 +6,9 @@ const APP_SHELL = [
   "./mobile.css",
   "./mobile.js",
   "./manifest.webmanifest",
+  "./assets/apple-touch-icon.png",
+  "./assets/icon-192.png",
+  "./assets/icon-512.png",
   "./assets/vinyl-vault-logo.jpeg"
 ];
 
