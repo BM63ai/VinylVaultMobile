@@ -84,7 +84,7 @@
             </div>
 
             <details open>
-              <summary>Main Release Info</summary>
+              <summary>Main Release</summary>
               <div class="form-grid">
                 <label class="field"><span>Artist</span><input id="artist" required list="artistOptions"></label>
                 <label class="field"><span>Title</span><input id="title" required></label>
@@ -96,7 +96,7 @@
             </details>
 
             <details>
-              <summary>Country / Date / Pressing</summary>
+              <summary>Country & Date</summary>
               <div class="form-grid">
                 <label class="field"><span>Release Date</span><input id="year" inputmode="numeric" placeholder="1988 or 20/10/1978"></label>
                 <label class="field"><span>Country</span><input id="country" list="countryOptions"></label>
@@ -108,7 +108,7 @@
             </details>
 
             <details>
-              <summary>Flags & Edition</summary>
+              <summary>Edition & Details</summary>
               <div class="form-grid">
                 <label class="field"><span>Signed</span><select id="signed"><option>No</option><option>Yes</option></select></label>
                 <label class="field"><span>Sealed</span><select id="sealed"><option>No</option><option>Yes</option></select></label>
@@ -146,20 +146,20 @@
             </details>
 
             <details>
+              <summary>Release Notes</summary>
+              <div class="form-grid">
+                <label class="field wide"><span>Notes</span><textarea id="notes" rows="4"></textarea></label>
+                <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="6"></textarea></label>
+              </div>
+            </details>
+
+            <details>
               <summary>Cover Image</summary>
               <div class="cover-edit">
                 <div id="formCoverPreview" class="cover-preview"></div>
                 <label class="field"><span>Cover Path</span><input id="cover"></label>
                 <label class="file-control"><span>Choose Image</span><input id="coverInput" type="file" accept="image/*"></label>
                 <button id="removeCover" type="button">Remove Cover</button>
-              </div>
-            </details>
-
-            <details>
-              <summary>Notes & Discogs Info</summary>
-              <div class="form-grid">
-                <label class="field wide"><span>Notes</span><textarea id="notes" rows="4"></textarea></label>
-                <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="6"></textarea></label>
               </div>
             </details>
 
