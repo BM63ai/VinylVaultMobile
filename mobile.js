@@ -835,11 +835,6 @@ function openDetail(id) {
       <div>
         <p class="muted">${escapeHtml(record.artist || "Unknown artist")}</p>
         <h2>${escapeHtml(record.title || "Untitled Release")}</h2>
-        <div class="record-meta">
-          <span>${escapeHtml(displayFormat(record.format) || "-")}</span>
-          ${record.country ? `<span>${escapeHtml(record.country)}</span>` : ""}
-          ${record.year ? `<span>${escapeHtml(record.year)}</span>` : ""}
-        </div>
         <button id="editFromDetail" class="primary" type="button">Edit Record</button>
       </div>
     </div>
