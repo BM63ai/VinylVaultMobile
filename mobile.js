@@ -1496,6 +1496,18 @@ async function saveRemoteCoverToLocalFolder(record, imageUrl) {
   return saveCoverFileToLocalFolder(record, file);
 }
 
+function currentCoverRecord() {
+  try {
+    return readFormRecord();
+  } catch {
+    return {
+      artist: fields.artist.value.trim(),
+      title: fields.title.value.trim(),
+      format: currentStoredFormat()
+    };
+  }
+}
+
 async function downloadRemoteCoverForManualSave(record, imageUrl) {
   const response = await fetch(imageUrl, { mode: "cors" });
   if (!response.ok) throw new Error(`Cover image request failed (${response.status}).`);
@@ -1504,6 +1516,63 @@ async function downloadRemoteCoverForManualSave(record, imageUrl) {
   const fileName = fileNameFromUrl(imageUrl, `${safeFolderName(record.artist || "Cover")} - ${safeFolderName(record.title || "Release")}.jpg`);
   downloadBlob(blob, fileName);
   return `Covers/${folderName}/${fileName}`;
+}
+
+async function saveCurrentCoverImage() {
+  const record = currentCoverRecord();
+  try {
+    if (state.pendingCoverFile) {
+      if (state.coverDirectoryHandle) {
+        fields.cover.value = await saveCoverFileToLocalFolder(record, state.pendingCoverFile);
+        $("#dataStatus").textContent = "Cover image saved to the selected Covers folder.";
+      } else {
+        downloadBlob(state.pendingCoverFile, state.pendingCoverFile.name || "cover.jpg");
+        $("#dataStatus").textContent = "Cover image downloaded. Save or move it into the matching Covers format folder.";
+      }
+      updateCoverPreview();
+      return;
+    }
+    const source = state.pendingRemoteCoverUrl || fields.cover.value.trim();
+    if (!source) {
+      alert("Choose or load a cover image first.");
+      return;
+    }
+    if (/^data:/i.test(source)) {
+      const response = await fetch(source);
+      const blob = await response.blob();
+      const fileName = `${safeFolderName(record.artist || "Cover")} - ${safeFolderName(record.title || "Release")}.jpg`;
+      if (state.coverDirectoryHandle) {
+        fields.cover.value = await saveCoverFileToLocalFolder(record, new File([blob], fileName, { type: blob.type || "image/jpeg" }));
+        $("#dataStatus").textContent = "Cover image saved to the selected Covers folder.";
+      } else {
+        downloadBlob(blob, fileName);
+        $("#dataStatus").textContent = "Cover image downloaded. Save or move it into the matching Covers format folder.";
+      }
+      updateCoverPreview();
+      return;
+    }
+    if (/^https?:/i.test(source)) {
+      fields.cover.value = state.coverDirectoryHandle
+        ? await saveRemoteCoverToLocalFolder(record, source)
+        : await downloadRemoteCoverForManualSave(record, source);
+      $("#dataStatus").textContent = state.coverDirectoryHandle
+        ? "Cover image saved to the selected Covers folder."
+        : "Cover image downloaded. Save or move it into the matching Covers format folder.";
+      updateCoverPreview();
+      return;
+    }
+    const localSource = localCoverSrc(source);
+    if (localSource) {
+      const response = await fetch(localSource);
+      const blob = await response.blob();
+      downloadBlob(blob, source.split("/").pop() || "cover.jpg");
+      $("#dataStatus").textContent = "Cover image downloaded.";
+      return;
+    }
+    alert("This cover is already a local path. Use the Covers button to load that folder, or choose an image file first.");
+  } catch (error) {
+    alert(`Cover image was not saved: ${error.message}`);
+  }
 }
 
 async function attachCover(record) {
@@ -1777,6 +1846,7 @@ function setupEvents() {
     fields.cover.value = "";
     updateCoverPreview();
   });
+  $("#saveCoverImage").addEventListener("click", saveCurrentCoverImage);
   $("#deleteRecord").addEventListener("click", () => {
     const id = fields.recordId.value;
     if (!id) return;
