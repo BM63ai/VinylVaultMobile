@@ -100,6 +100,15 @@ const fields = {
 };
 
 const comboInputIds = ["artist", "genre", "format", "label", "country", "speed", "vinylColour"];
+const dropdownManageFields = [
+  ["artist", "Artists"],
+  ["genre", "Genres"],
+  ["format", "Formats"],
+  ["label", "Labels"],
+  ["country", "Countries"],
+  ["speed", "Speeds"],
+  ["vinylColour", "Vinyl Colours"]
+];
 
 function stringValue(value) {
   return value === null || value === undefined
@@ -675,6 +684,55 @@ function fillDatalist(id, values) {
 
 function datalistValues(id) {
   return $$(`${id} option`).map((option) => option.value).filter(Boolean);
+}
+
+function recordDropdownValue(record, field) {
+  return field === "format" ? dropdownFormatValue(record.format) : stringValue(record[field]);
+}
+
+function dropdownValuesForField(field) {
+  return uniqueCleanValues(state.records.map((record) => recordDropdownValue(record, field)).filter(Boolean))
+    .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+}
+
+function renderDropdownManager() {
+  const fieldSelect = $("#dropdownManageField");
+  const valueSelect = $("#dropdownManageValue");
+  const currentField = fieldSelect.value || dropdownManageFields[0][0];
+  fieldSelect.innerHTML = dropdownManageFields
+    .map(([value, label]) => `<option value="${escapeHtml(value)}"${value === currentField ? " selected" : ""}>${escapeHtml(label)}</option>`)
+    .join("");
+  const values = dropdownValuesForField(fieldSelect.value);
+  valueSelect.innerHTML = values.length
+    ? values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("")
+    : `<option value="">No values</option>`;
+  $("#removeDropdownValue").disabled = !values.length;
+}
+
+function openDropdownManager() {
+  renderDropdownManager();
+  $("#dropdownModal").hidden = false;
+}
+
+function closeDropdownManager() {
+  $("#dropdownModal").hidden = true;
+}
+
+function removeManagedDropdownValue() {
+  const field = $("#dropdownManageField").value;
+  const value = $("#dropdownManageValue").value;
+  if (!field || !value) return;
+  const matches = state.records.filter((record) => recordDropdownValue(record, field).toLowerCase() === value.toLowerCase());
+  if (!matches.length) {
+    renderDropdownManager();
+    return;
+  }
+  if (!confirm(`Remove "${value}" from ${matches.length} record${matches.length === 1 ? "" : "s"}?`)) return;
+  matches.forEach((record) => { record[field] = ""; });
+  if (fields[field]?.value && fields[field].value.toLowerCase() === value.toLowerCase()) fields[field].value = "";
+  saveLocal(true, "Dropdown value removed. Save Database to write the JSON file.");
+  renderAll();
+  renderDropdownManager();
 }
 
 function comboOptionsForInput(input) {
@@ -1818,6 +1876,7 @@ function setupEvents() {
   $("#newRecordTop").addEventListener("click", newRecord);
   $("#toolsTop").addEventListener("click", () => showScreen("toolsScreen"));
   $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);
+  $("#manageDropdowns").addEventListener("click", openDropdownManager);
   $("#recordForm").addEventListener("submit", saveForm);
   $("#cancelEdit").addEventListener("click", () => showScreen(state.selectedId ? "detailScreen" : "collectionScreen"));
   $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => showScreen(button.dataset.backTo + "Screen")));
@@ -1936,6 +1995,12 @@ function setupEvents() {
   $("#discogsModal").addEventListener("click", (event) => {
     if (event.target === $("#discogsModal")) closeDiscogsModal();
   });
+  $("#dropdownModalClose").addEventListener("click", closeDropdownManager);
+  $("#dropdownModal").addEventListener("click", (event) => {
+    if (event.target === $("#dropdownModal")) closeDropdownManager();
+  });
+  $("#dropdownManageField").addEventListener("change", renderDropdownManager);
+  $("#removeDropdownValue").addEventListener("click", removeManagedDropdownValue);
   $("#closeLightbox").addEventListener("click", () => { $("#coverLightbox").hidden = true; $("#lightboxImage").removeAttribute("src"); });
   $("#coverLightbox").addEventListener("click", (event) => {
     if (event.target === $("#coverLightbox")) $("#closeLightbox").click();

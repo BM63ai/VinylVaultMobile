@@ -92,6 +92,7 @@
                 <label class="field"><span>Label</span><input id="label" list="labelOptions" placeholder="Record label"></label>
                 <label class="field"><span>Catalogue Number</span><input id="catalogueNumber" placeholder="Catalogue no."></label>
                 <button id="discogsSearchForm" class="wide" type="button">Search Discogs</button>
+                <button id="manageDropdowns" class="wide" type="button">Manage Dropdowns</button>
               </div>
             </details>
 
@@ -215,6 +216,23 @@
         </div>
         <div id="discogsResults" class="discogs-results"></div>
         <p class="discogs-footer">Tap a release to fill the add/edit form.</p>
+      </div>
+    </div>
+
+    <div id="dropdownModal" class="discogs-modal" hidden>
+      <div class="discogs-dialog" role="dialog" aria-modal="true" aria-labelledby="dropdownModalTitle">
+        <div class="discogs-dialog-header">
+          <div>
+            <p>Dropdowns</p>
+            <h3 id="dropdownModalTitle">Manage Dropdowns</h3>
+          </div>
+          <button id="dropdownModalClose" type="button" aria-label="Close dropdown manager">X</button>
+        </div>
+        <div class="dropdown-manager">
+          <label class="field"><span>Category</span><select id="dropdownManageField"></select></label>
+          <label class="field"><span>Value</span><select id="dropdownManageValue"></select></label>
+          <button id="removeDropdownValue" class="danger" type="button">Remove Value</button>
+        </div>
       </div>
     </div>
 

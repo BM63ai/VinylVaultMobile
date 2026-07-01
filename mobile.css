@@ -624,6 +624,11 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   padding: 12px;
   color: var(--muted);
 }
+.dropdown-manager {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+}
 .discogs-footer {
   padding: 10px 12px;
   color: var(--muted);
