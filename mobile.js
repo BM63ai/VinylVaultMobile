@@ -341,7 +341,6 @@ function currentStoredFormat() {
 
 function applyFormatDefaults() {
   const format = stringValue(currentStoredFormat()).toLowerCase();
-  if (!fields.country.value.trim()) fields.country.value = "UK";
   if (!fields.speed.value.trim()) {
     if (format.includes("album") || format === "albums") fields.speed.value = "33 1/3 RPM";
     if (format.includes("7") || format.includes("10") || format.includes("12") || format.includes("single") || format.includes("flexi")) fields.speed.value = "45 RPM";
@@ -581,9 +580,9 @@ function discogsResultMeta(result = {}) {
   return [
     result.year,
     result.country,
-    Array.isArray(result.label) ? result.label.join(", ") : result.label?.[0],
+    Array.isArray(result.label) ? result.label.slice(0, 2).join(", ") : result.label?.[0],
     Array.isArray(result.catno) ? result.catno.join(", ") : result.catno,
-    Array.isArray(result.format) ? result.format.join(", ") : result.format?.[0]
+    Array.isArray(result.format) ? result.format.slice(0, 3).join(", ") : result.format?.[0]
   ].filter(Boolean).join(" / ");
 }
 
@@ -602,7 +601,7 @@ function renderDiscogsResults(results = []) {
     ? results.map((result, index) => `
       <button class="discogs-result" type="button" data-discogs-index="${index}">
         <img src="${escapeHtml(result.thumb || result.cover_image || blankCover)}" alt="" onerror="this.onerror=null;this.src='${blankCover}';">
-        <span>
+        <span class="discogs-result-copy">
           <strong>${escapeHtml(result.title || "Untitled release")}</strong>
           <span class="discogs-result-meta">${escapeHtml(discogsResultMeta(result) || "No details")}</span>
         </span>
