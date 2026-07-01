@@ -86,12 +86,12 @@
             <details open>
               <summary>Main Release</summary>
               <div class="form-grid">
-                <label class="field"><span>Artist</span><input id="artist" required list="artistOptions"></label>
-                <label class="field"><span>Title</span><input id="title" required></label>
-                <label class="field"><span>Genre</span><input id="genre" list="genreOptions"></label>
-                <label class="field"><span>Format</span><input id="format" required list="formatOptions"></label>
-                <label class="field"><span>Label</span><input id="label" list="labelOptions"></label>
-                <label class="field"><span>Catalogue Number</span><input id="catalogueNumber"></label>
+                <label class="field"><span>Artist</span><input id="artist" required list="artistOptions" placeholder="Artist name"></label>
+                <label class="field"><span>Title</span><input id="title" required placeholder="Release title"></label>
+                <label class="field"><span>Genre</span><input id="genre" list="genreOptions" placeholder="Pop, Rock, Electronic"></label>
+                <label class="field"><span>Format</span><input id="format" required list="formatOptions" placeholder="Album, 7&quot; Single, CD Album"></label>
+                <label class="field"><span>Label</span><input id="label" list="labelOptions" placeholder="Record label"></label>
+                <label class="field"><span>Catalogue Number</span><input id="catalogueNumber" placeholder="Catalogue no."></label>
                 <button id="discogsSearchForm" class="wide" type="button">Search Discogs</button>
               </div>
             </details>
@@ -100,11 +100,11 @@
               <summary>Country & Date</summary>
               <div class="form-grid">
                 <label class="field"><span>Release Date</span><input id="year" inputmode="numeric" placeholder="1988 or 20/10/1978"></label>
-                <label class="field"><span>Country</span><input id="country" list="countryOptions"></label>
-                <label class="field"><span>Speed</span><input id="speed" list="speedOptions"></label>
-                <label class="field"><span>Tracks</span><input id="tracks" inputmode="numeric"></label>
-                <label class="field"><span>Copies</span><input id="copies" inputmode="numeric"></label>
-                <label class="field"><span>Value</span><input id="value" inputmode="decimal"></label>
+                <label class="field"><span>Country</span><input id="country" list="countryOptions" placeholder="UK"></label>
+                <label class="field"><span>Speed</span><input id="speed" list="speedOptions" placeholder="33 1/3 RPM"></label>
+                <label class="field"><span>Tracks</span><input id="tracks" inputmode="numeric" placeholder="Number of tracks"></label>
+                <label class="field"><span>Copies</span><input id="copies" inputmode="numeric" placeholder="1"></label>
+                <label class="field"><span>Value</span><input id="value" inputmode="decimal" placeholder="0.00"></label>
               </div>
             </details>
 
@@ -117,17 +117,17 @@
                 <label class="field"><span>Remaster</span><select id="remaster"><option>No</option><option>Yes</option></select></label>
                 <label class="field"><span>Live</span><select id="live"><option>No</option><option>Yes</option></select></label>
                 <label class="field"><span>Limited Edition</span><select id="limitedEdition"><option>No</option><option>Yes</option></select></label>
-                <label class="field"><span>Limited No.</span><input id="limitedNumber" inputmode="numeric"></label>
-                <label class="field"><span>Limited Total</span><input id="limitedTotal" inputmode="numeric"></label>
-                <label class="field"><span>Vinyl Colour</span><input id="vinylColour" list="vinylColourOptions"></label>
+                <label class="field"><span>Limited No.</span><input id="limitedNumber" inputmode="numeric" placeholder="Your copy no."></label>
+                <label class="field"><span>Limited Total</span><input id="limitedTotal" inputmode="numeric" placeholder="Total made"></label>
+                <label class="field"><span>Vinyl Colour</span><input id="vinylColour" list="vinylColourOptions" placeholder="Black, clear, splatter"></label>
               </div>
             </details>
 
             <details>
               <summary>Barcode & Matrix</summary>
               <div class="form-grid">
-                <label class="field"><span>Bar Code</span><input id="barCode" inputmode="numeric"></label>
-                <label class="field"><span>Matrix No.</span><input id="matrixNumber"></label>
+                <label class="field"><span>Bar Code</span><input id="barCode" inputmode="numeric" placeholder="Barcode / EAN"></label>
+                <label class="field"><span>Matrix No.</span><input id="matrixNumber" placeholder="Runout / matrix"></label>
               </div>
             </details>
 
@@ -149,8 +149,8 @@
             <details>
               <summary>Release Notes</summary>
               <div class="form-grid">
-                <label class="field wide"><span>Notes</span><textarea id="notes" rows="4"></textarea></label>
-                <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="6"></textarea></label>
+                <label class="field wide"><span>Notes</span><textarea id="notes" rows="4" placeholder="Condition, variant, personal notes"></textarea></label>
+                <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="6" placeholder="Release notes or Discogs details"></textarea></label>
               </div>
             </details>
 
@@ -158,7 +158,7 @@
               <summary>Cover Image</summary>
               <div class="cover-edit">
                 <div id="formCoverPreview" class="cover-preview"></div>
-                <label class="field"><span>Cover Path</span><input id="cover"></label>
+                <label class="field"><span>Cover Path</span><input id="cover" placeholder="Covers/Album/example.jpg"></label>
                 <label class="file-control"><span>Choose Image</span><input id="coverInput" type="file" accept="image/*"></label>
                 <button id="removeCover" type="button">Remove Cover</button>
               </div>
@@ -186,8 +186,8 @@
           </div>
           <div class="tool-panel">
             <h2>Discogs</h2>
-            <p class="muted">Discogs API search remains a desktop Electron feature. Mobile keeps imported Discogs fields, release info, credits, IDs, URLs, and cover paths in the database.</p>
-            <label class="field"><span>Discogs API Token</span><input id="discogsToken" type="password" autocomplete="off"></label>
+            <p class="muted">Mobile Discogs search uses your saved token and fills the add/edit form from the release you select.</p>
+            <label class="field"><span>Discogs API Token</span><input id="discogsToken" type="password" autocomplete="off" placeholder="Paste Discogs token"></label>
             <button id="saveDiscogsToken" type="button">Save Token Locally</button>
           </div>
         </section>
@@ -198,6 +198,20 @@
       <button id="closeLightbox" type="button" aria-label="Close cover preview">
         <img id="lightboxImage" alt="">
       </button>
+    </div>
+
+    <div id="discogsModal" class="discogs-modal" hidden>
+      <div class="discogs-dialog" role="dialog" aria-modal="true" aria-labelledby="discogsModalTitle">
+        <div class="discogs-dialog-header">
+          <div>
+            <p>Discogs Results</p>
+            <h3 id="discogsModalTitle">Choose Release</h3>
+          </div>
+          <button id="discogsModalClose" type="button" aria-label="Close Discogs results">X</button>
+        </div>
+        <div id="discogsResults" class="discogs-results"></div>
+        <p class="discogs-footer">Tap a release to fill the add/edit form.</p>
+      </div>
     </div>
 
     <datalist id="artistOptions"></datalist>

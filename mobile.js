@@ -61,6 +61,7 @@ const state = {
   editingId: "",
   pendingCoverFile: null,
   pendingCoverUrl: "",
+  discogsResults: [],
   activeScreen: "collectionScreen"
 };
 
@@ -566,18 +567,148 @@ function renderComboMenu(input) {
   });
 }
 
-function searchDiscogsFromMobileForm() {
+function discogsApiUrl(path, params = {}) {
+  const url = new URL(`https://api.discogs.com/${path}`);
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== "" && value !== null && value !== undefined) url.searchParams.set(key, value);
+  });
+  const token = ($("#discogsToken")?.value || localStorage.getItem(discogsTokenKey) || "").trim();
+  if (token) url.searchParams.set("token", token);
+  return url.toString();
+}
+
+function discogsResultMeta(result = {}) {
+  return [
+    result.year,
+    result.country,
+    Array.isArray(result.label) ? result.label.join(", ") : result.label?.[0],
+    Array.isArray(result.catno) ? result.catno.join(", ") : result.catno,
+    Array.isArray(result.format) ? result.format.join(", ") : result.format?.[0]
+  ].filter(Boolean).join(" / ");
+}
+
+function openDiscogsModal(message = "Searching Discogs...") {
+  $("#discogsResults").innerHTML = `<div class="discogs-empty">${escapeHtml(message)}</div>`;
+  $("#discogsModal").hidden = false;
+}
+
+function closeDiscogsModal() {
+  $("#discogsModal").hidden = true;
+}
+
+function renderDiscogsResults(results = []) {
+  state.discogsResults = results;
+  $("#discogsResults").innerHTML = results.length
+    ? results.map((result, index) => `
+      <button class="discogs-result" type="button" data-discogs-index="${index}">
+        <img src="${escapeHtml(result.thumb || result.cover_image || blankCover)}" alt="" onerror="this.onerror=null;this.src='${blankCover}';">
+        <span>
+          <strong>${escapeHtml(result.title || "Untitled release")}</strong>
+          <span class="discogs-result-meta">${escapeHtml(discogsResultMeta(result) || "No details")}</span>
+        </span>
+      </button>
+    `).join("")
+    : `<div class="discogs-empty">No Discogs matches found.</div>`;
+  $$("#discogsResults [data-discogs-index]").forEach((button) => {
+    button.addEventListener("click", () => applyDiscogsResult(Number(button.dataset.discogsIndex)));
+  });
+}
+
+function discogsTitleParts(title = "") {
+  const [artist = "", ...rest] = stringValue(title).split(" - ");
+  return { artist: artist.trim(), title: rest.join(" - ").trim() };
+}
+
+function mobileDiscogsFormat(result = {}, release = {}) {
+  const descriptions = (release.formats || []).flatMap((format) => format.descriptions || []);
+  const names = (release.formats || []).map((format) => format.name).filter(Boolean);
+  const text = [...descriptions, ...names, ...(result.format || [])].join(" ").toLowerCase();
+  if (text.includes("cassingle")) return "Cassingle";
+  if (text.includes("cassette")) return "Cassette";
+  if (text.includes("blu-ray") || text.includes("bluray")) return "Blu-ray";
+  if (text.includes("dvd")) return "DVD";
+  if (text.includes("cd") && text.includes("single")) return "CD Single";
+  if (text.includes("cd")) return "CD Album";
+  if (text.includes("box")) return "Box Set";
+  if (text.includes("flexi")) return "Flexi Disc";
+  if (text.includes("10")) return "10\" Single";
+  if (text.includes("12")) return text.includes("picture") ? "12\" Picture Disc" : "12\" Single";
+  if (text.includes("7")) return text.includes("picture") ? "7\" Picture Disc" : "7\" Single";
+  if (text.includes("picture")) return "Album Picture Disc";
+  return "Album";
+}
+
+function mapDiscogsTrackListing(tracklist = []) {
+  return (tracklist || [])
+    .filter((track) => track?.type_ !== "heading")
+    .map((track) => ({
+      type: "track",
+      side: normalizeTrackSide(String(track.position || "").match(/[A-Z]+/i)?.[0] || ""),
+      title: stringValue(track.title),
+      duration: formatTrackDuration(track.duration)
+    }))
+    .filter((track) => track.title || track.duration);
+}
+
+function applyDiscogsReleaseToForm(result = {}, release = {}) {
+  const titleParts = discogsTitleParts(result.title || release.title);
+  fields.artist.value = titleParts.artist || fields.artist.value;
+  fields.title.value = release.title || titleParts.title || fields.title.value;
+  fields.genre.value = (release.genres || [])[0] || fields.genre.value;
+  fields.format.value = mobileDiscogsFormat(result, release) || fields.format.value;
+  fields.label.value = release.labels?.[0]?.name || result.label?.[0] || fields.label.value;
+  fields.catalogueNumber.value = release.labels?.[0]?.catno || result.catno?.[0] || fields.catalogueNumber.value;
+  fields.year.value = release.released || release.year || result.year || fields.year.value;
+  fields.country.value = release.country || result.country || fields.country.value;
+  fields.barCode.value = (release.identifiers || []).find((item) => /barcode/i.test(item.type || ""))?.value || fields.barCode.value;
+  fields.matrixNumber.value = (release.identifiers || []).find((item) => /matrix|runout/i.test(item.type || ""))?.value || fields.matrixNumber.value;
+  fields.releaseInfo.value = release.notes || fields.releaseInfo.value;
+  fields.cover.value = release.images?.[0]?.uri || result.cover_image || fields.cover.value;
+  const tracks = mapDiscogsTrackListing(release.tracklist);
+  if (tracks.length) renderTrackEditor(tracks);
+  applyFormatDefaults();
+  updateCoverPreview();
+  closeDiscogsModal();
+}
+
+async function applyDiscogsResult(index) {
+  const result = state.discogsResults[index];
+  if (!result) return;
+  $("#discogsResults").innerHTML = `<div class="discogs-empty">Loading release details...</div>`;
+  try {
+    const response = await fetch(discogsApiUrl(`releases/${result.id}`));
+    if (!response.ok) throw new Error(`Discogs release request failed (${response.status}).`);
+    const release = await response.json();
+    applyDiscogsReleaseToForm(result, release);
+  } catch (error) {
+    $("#discogsResults").innerHTML = `<div class="discogs-empty">${escapeHtml(error.message || "Discogs release load failed.")}</div>`;
+  }
+}
+
+async function searchDiscogsFromMobileForm() {
   const terms = [
     fields.artist.value,
     fields.title.value,
-    fields.catalogueNumber.value
+    fields.catalogueNumber.value,
+    fields.barCode.value
   ].map((value) => value.trim()).filter(Boolean);
   if (!terms.length) {
     alert("Enter an artist, title, or catalogue number before searching Discogs.");
     return;
   }
-  const url = `https://www.discogs.com/search/?q=${encodeURIComponent(terms.join(" "))}&type=all`;
-  window.open(url, "_blank", "noopener");
+  openDiscogsModal();
+  try {
+    const response = await fetch(discogsApiUrl("database/search", {
+      q: terms.join(" "),
+      type: "release",
+      per_page: 25
+    }));
+    if (!response.ok) throw new Error(`Discogs search failed (${response.status}).`);
+    const payload = await response.json();
+    renderDiscogsResults(payload.results || []);
+  } catch (error) {
+    $("#discogsResults").innerHTML = `<div class="discogs-empty">${escapeHtml(error.message || "Discogs search failed.")}</div>`;
+  }
 }
 
 function showComboMenu(input) {
@@ -912,11 +1043,11 @@ function renderTrackEditor(rows = []) {
   ` : `
     <div class="track-card" data-type="track">
       <div class="track-fields">
-        <label class="field"><span>Side</span><input data-field="side" value="${escapeHtml(track.side || "A")}"></label>
+        <label class="field"><span>Side</span><input data-field="side" value="${escapeHtml(track.side || "A")}" placeholder="A"></label>
         <label class="field"><span>No.</span><input data-field="number" value="${escapeHtml(track.number)}" readonly></label>
         <label class="field"><span>Duration</span><input data-field="duration" inputmode="numeric" value="${escapeHtml(track.duration)}" placeholder="03:45"></label>
       </div>
-      <label class="field"><span>Track Title</span><input data-field="title" value="${escapeHtml(track.title)}"></label>
+      <label class="field"><span>Track Title</span><input data-field="title" value="${escapeHtml(track.title)}" placeholder="Track title"></label>
       <button class="remove-row" type="button" data-index="${index}">Remove Track</button>
     </div>
   `).join("");
@@ -938,7 +1069,7 @@ function renderCreditsEditor(credits = {}) {
   $("#creditsEditor").innerHTML = Object.keys(creditGroups).map((key) => `
     <div class="field">
       <span>${escapeHtml(creditLabels[key])}</span>
-      ${Array.from({ length: creditGroups[key] }, (_, index) => `<input data-credit="${key}" value="${escapeHtml(normalized[key][index] || "")}">`).join("")}
+      ${Array.from({ length: creditGroups[key] }, (_, index) => `<input data-credit="${key}" value="${escapeHtml(normalized[key][index] || "")}" placeholder="${escapeHtml(creditLabels[key])} ${index + 1}">`).join("")}
     </div>
   `).join("");
 }
@@ -1331,6 +1462,10 @@ function setupEvents() {
     if (token) localStorage.setItem(discogsTokenKey, token);
     else localStorage.removeItem(discogsTokenKey);
     $("#dataStatus").textContent = token ? "Discogs token saved locally." : "Discogs token cleared.";
+  });
+  $("#discogsModalClose").addEventListener("click", closeDiscogsModal);
+  $("#discogsModal").addEventListener("click", (event) => {
+    if (event.target === $("#discogsModal")) closeDiscogsModal();
   });
   $("#closeLightbox").addEventListener("click", () => { $("#coverLightbox").hidden = true; $("#lightboxImage").removeAttribute("src"); });
   $("#coverLightbox").addEventListener("click", (event) => {
