@@ -1840,6 +1840,10 @@ function setupEvents() {
     const [file] = $("#coverInput").files;
     clearPendingCover();
     if (!file) return;
+    if (!/^image\//i.test(file.type || "")) {
+      alert("Choose an image file.");
+      return;
+    }
     state.pendingCoverFile = file;
     state.pendingCoverUrl = URL.createObjectURL(file);
     state.pendingRemoteCoverUrl = "";
