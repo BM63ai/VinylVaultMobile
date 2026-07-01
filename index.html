@@ -158,7 +158,7 @@
               <summary>Cover Image</summary>
               <div class="cover-edit">
                 <div id="formCoverPreview" class="cover-preview"></div>
-                <label class="field"><span>Cover Path</span><input id="cover" placeholder="Covers/Album/example.jpg"></label>
+                <label class="field"><span>Cover Source</span><input id="cover" placeholder="Local image or cover path"></label>
                 <label class="file-control"><span>Choose Image</span><input id="coverInput" type="file" accept="image/*"></label>
                 <button id="removeCover" type="button">Remove Cover</button>
               </div>
@@ -177,8 +177,10 @@
             <h2>Import / Export</h2>
             <p id="dataStatus" class="status-line">Ready.</p>
             <input id="importInput" class="hidden-file-input" type="file" accept="application/json,.json">
+            <input id="coverFolderInput" class="hidden-file-input" type="file" accept="image/*" multiple webkitdirectory directory>
             <div class="button-grid">
               <button id="loadDatabase" type="button">Load Database</button>
+              <button id="loadCovers" type="button">Covers</button>
               <button id="saveDatabase" type="button">Save Database</button>
               <button id="resetDropdowns" type="button">Reset Dropdowns</button>
               <button id="clearLocalData" class="danger" type="button">Clear Local Data</button>

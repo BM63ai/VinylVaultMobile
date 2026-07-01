@@ -61,6 +61,9 @@ const state = {
   editingId: "",
   pendingCoverFile: null,
   pendingCoverUrl: "",
+  coverDirectoryHandle: null,
+  coverFiles: new Map(),
+  coverFileUrls: [],
   discogsResults: [],
   activeScreen: "collectionScreen"
 };
@@ -507,9 +510,100 @@ async function loadDatabaseFromDesktopOrFetch() {
   return Array.isArray(payload) ? payload : payload.records;
 }
 
+function normalizeCoverLookupPath(value) {
+  return stringValue(value)
+    .replace(/\\/g, "/")
+    .replace(/^\.\//, "")
+    .replace(/^\.\.\//, "")
+    .replace(/^Catalogue\/Covers\//i, "Covers/")
+    .replace(/^\/+/, "")
+    .toLowerCase();
+}
+
+function coverLookupKeys(src) {
+  const normalized = normalizeCoverLookupPath(src);
+  if (!normalized || /^(data:|blob:|https?:|file:)/i.test(normalized)) return [];
+  const withoutCovers = normalized.replace(/^covers\//, "");
+  const parts = normalized.split("/");
+  const basename = parts[parts.length - 1] || normalized;
+  return uniqueCleanValues([normalized, withoutCovers, basename].filter(Boolean).map((value) => value.toLowerCase()));
+}
+
+function addCoverFileToIndex(file, relativePath = file.name) {
+  if (!file || !/^image\//i.test(file.type || "")) return;
+  const url = URL.createObjectURL(file);
+  state.coverFileUrls.push(url);
+  const normalized = normalizeCoverLookupPath(relativePath || file.webkitRelativePath || file.name);
+  const withoutTopFolder = normalized.split("/").slice(1).join("/");
+  const keys = uniqueCleanValues([
+    normalized,
+    normalized.replace(/^covers\//, ""),
+    withoutTopFolder,
+    withoutTopFolder.replace(/^covers\//, ""),
+    file.name.toLowerCase()
+  ].filter(Boolean));
+  keys.forEach((key) => state.coverFiles.set(key, url));
+}
+
+function clearCoverFileIndex() {
+  state.coverFileUrls.forEach((url) => URL.revokeObjectURL(url));
+  state.coverFileUrls = [];
+  state.coverFiles.clear();
+}
+
+function localCoverSrc(src) {
+  for (const key of coverLookupKeys(src)) {
+    const match = state.coverFiles.get(key);
+    if (match) return match;
+  }
+  return "";
+}
+
+async function indexCoverDirectoryHandle(directoryHandle, prefix = "") {
+  for await (const [name, handle] of directoryHandle.entries()) {
+    const relativePath = [prefix, name].filter(Boolean).join("/");
+    if (handle.kind === "directory") {
+      await indexCoverDirectoryHandle(handle, relativePath);
+    } else {
+      addCoverFileToIndex(await handle.getFile(), relativePath);
+    }
+  }
+}
+
+async function chooseCoverFolder() {
+  if (window.showDirectoryPicker) {
+    try {
+      const directoryHandle = await window.showDirectoryPicker({ mode: "readwrite" });
+      clearCoverFileIndex();
+      state.coverDirectoryHandle = directoryHandle;
+      await indexCoverDirectoryHandle(directoryHandle);
+      $("#dataStatus").textContent = `Loaded ${state.coverFiles.size} cover references from ${directoryHandle.name}.`;
+      renderAll();
+      return;
+    } catch (error) {
+      if (error?.name === "AbortError") return;
+      $("#dataStatus").textContent = "Folder access was read-only or blocked. Choose the cover folder/files instead.";
+    }
+  }
+  $("#coverFolderInput").click();
+}
+
+function loadCoverFilesFromInput(files = []) {
+  const imageFiles = [...files].filter((file) => /^image\//i.test(file.type || ""));
+  clearCoverFileIndex();
+  state.coverDirectoryHandle = null;
+  imageFiles.forEach((file) => addCoverFileToIndex(file, file.webkitRelativePath || file.name));
+  $("#dataStatus").textContent = imageFiles.length
+    ? `Loaded ${imageFiles.length} local cover images for this session.`
+    : "No image files were selected.";
+  renderAll();
+}
+
 function coverDisplaySrc(src) {
   const coverSrc = stringValue(src);
   if (!coverSrc || coverSrc === blankCover) return blankCover;
+  const localCover = localCoverSrc(coverSrc);
+  if (localCover) return localCover;
   if (/^(data:|blob:|https?:|file:)/i.test(coverSrc)) return coverSrc;
   const normalized = coverSrc.replace(/\\/g, "/").replace(/^\.\//, "").replace(/^\.\.\//, "").replace(/^Catalogue\/Covers\//i, "Covers/");
   if (/^[a-zA-Z]:\//.test(normalized)) return `file:///${normalized}`;
@@ -519,6 +613,55 @@ function coverDisplaySrc(src) {
 }
 function coverImage(src) {
   return `<img src="${escapeHtml(coverDisplaySrc(src))}" alt="" loading="lazy" onerror="this.onerror=null;this.src='${blankCover}';">`;
+}
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    image.addEventListener("load", () => {
+      try {
+        const maxSide = 900;
+        const scale = Math.min(1, maxSide / Math.max(image.naturalWidth || 1, image.naturalHeight || 1));
+        const width = Math.max(1, Math.round((image.naturalWidth || 1) * scale));
+        const height = Math.max(1, Math.round((image.naturalHeight || 1) * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        canvas.getContext("2d").drawImage(image, 0, 0, width, height);
+        URL.revokeObjectURL(objectUrl);
+        resolve(canvas.toDataURL("image/jpeg", 0.86));
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        readOriginalImageDataUrl(file, resolve, reject);
+      }
+    });
+    image.addEventListener("error", () => {
+      URL.revokeObjectURL(objectUrl);
+      readOriginalImageDataUrl(file, resolve, reject);
+    });
+    image.src = objectUrl;
+  });
+}
+
+function readOriginalImageDataUrl(file, resolve, reject) {
+  try {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(reader.result));
+    reader.addEventListener("error", () => reject(new Error("This browser could not read the selected image.")));
+    reader.readAsDataURL(file);
+  } catch (error) {
+    reject(error);
+  }
+}
+
+async function imageUrlToDataUrl(url) {
+  const imageUrl = stringValue(url);
+  if (!/^https?:/i.test(imageUrl)) return "";
+  const response = await fetch(imageUrl, { mode: "cors" });
+  if (!response.ok) throw new Error(`Cover image request failed (${response.status}).`);
+  const blob = await response.blob();
+  return fileToDataUrl(blob);
 }
 
 function optionHtml(values, selected = "", allLabel = "All") {
@@ -729,7 +872,7 @@ function mapDiscogsTrackListing(tracklist = []) {
     .filter((track) => track.title || track.duration);
 }
 
-function applyDiscogsReleaseToForm(result = {}, release = {}) {
+async function applyDiscogsReleaseToForm(result = {}, release = {}) {
   const titleParts = discogsTitleParts(result.title || release.title);
   fields.artist.value = titleParts.artist || fields.artist.value;
   fields.title.value = release.title || titleParts.title || fields.title.value;
@@ -742,7 +885,15 @@ function applyDiscogsReleaseToForm(result = {}, release = {}) {
   fields.barCode.value = (release.identifiers || []).find((item) => /barcode/i.test(item.type || ""))?.value || fields.barCode.value;
   fields.matrixNumber.value = (release.identifiers || []).find((item) => /matrix|runout/i.test(item.type || ""))?.value || fields.matrixNumber.value;
   fields.releaseInfo.value = release.notes || fields.releaseInfo.value;
-  fields.cover.value = release.images?.[0]?.uri || result.cover_image || fields.cover.value;
+  const remoteCover = release.images?.[0]?.uri || result.cover_image || "";
+  if (remoteCover) {
+    try {
+      const coverRecord = readFormRecord();
+      fields.cover.value = await saveRemoteCoverToLocalFolder(coverRecord, remoteCover) || await imageUrlToDataUrl(remoteCover);
+    } catch {
+      fields.cover.value = fields.cover.value || "";
+    }
+  }
   const tracks = mapDiscogsTrackListing(release.tracklist);
   if (tracks.length) renderTrackEditor(tracks);
   applyFormatDefaults();
@@ -758,7 +909,7 @@ async function applyDiscogsResult(index) {
     const response = await fetch(discogsApiUrl(`releases/${result.id}`));
     if (!response.ok) throw new Error(`Discogs release request failed (${response.status}).`);
     const release = await response.json();
-    applyDiscogsReleaseToForm(result, release);
+    await applyDiscogsReleaseToForm(result, release);
   } catch (error) {
     $("#discogsResults").innerHTML = `<div class="discogs-empty">${escapeHtml(error.message || "Discogs release load failed.")}</div>`;
   }
@@ -1306,15 +1457,59 @@ function safeFolderName(value) {
   return stringValue(value).replace(/["<>:/\\|?*]/g, "").replace(/\s+/g, " ").trim() || "Unknown";
 }
 
+function coverFolderForRecord(record = {}) {
+  return safeFolderName(displayFormat(record.format || currentStoredFormat()));
+}
+
+async function getOrCreateCoverSubfolder(folderName) {
+  if (!state.coverDirectoryHandle?.getDirectoryHandle) return null;
+  return state.coverDirectoryHandle.getDirectoryHandle(folderName, { create: true });
+}
+
+async function saveCoverFileToLocalFolder(record, file) {
+  const folderName = coverFolderForRecord(record);
+  const fileName = file.name || `${safeFolderName(record.artist || "Cover")} - ${safeFolderName(record.title || "Release")}.jpg`;
+  const directory = await getOrCreateCoverSubfolder(folderName);
+  if (!directory?.getFileHandle) throw new Error("This browser cannot write to the selected cover folder.");
+  const fileHandle = await directory.getFileHandle(fileName, { create: true });
+  const writable = await fileHandle.createWritable();
+  await writable.write(file);
+  await writable.close();
+  addCoverFileToIndex(file, `${folderName}/${fileName}`);
+  return `Covers/${folderName}/${fileName}`;
+}
+
+function fileNameFromUrl(url, fallback = "cover.jpg") {
+  try {
+    const pathname = new URL(url).pathname;
+    return decodeURIComponent(pathname.split("/").filter(Boolean).pop() || fallback).replace(/[<>:"/\\|?*]/g, "");
+  } catch {
+    return fallback;
+  }
+}
+
+async function saveRemoteCoverToLocalFolder(record, imageUrl) {
+  if (!state.coverDirectoryHandle) return "";
+  const response = await fetch(imageUrl, { mode: "cors" });
+  if (!response.ok) throw new Error(`Cover image request failed (${response.status}).`);
+  const blob = await response.blob();
+  const fileName = fileNameFromUrl(imageUrl, `${safeFolderName(record.artist || "Cover")} - ${safeFolderName(record.title || "Release")}.jpg`);
+  const file = new File([blob], fileName, { type: blob.type || "image/jpeg" });
+  return saveCoverFileToLocalFolder(record, file);
+}
+
 async function attachCover(record) {
   if (!state.pendingCoverFile) return record;
-  const formatFolder = safeFolderName(displayFormat(record.format));
-  const fileName = state.pendingCoverFile.name;
   if (window.vinylVault?.saveCoverFile) {
+    const formatFolder = safeFolderName(displayFormat(record.format));
+    const fileName = state.pendingCoverFile.name;
     const cover = await window.vinylVault.saveCoverFile({ format: formatFolder, fileName, buffer: await state.pendingCoverFile.arrayBuffer() });
     return { ...record, cover };
   }
-  return { ...record, cover: fields.cover.value || `Covers/${formatFolder}/${fileName}` };
+  if (state.coverDirectoryHandle) {
+    return { ...record, cover: await saveCoverFileToLocalFolder(record, state.pendingCoverFile) };
+  }
+  return { ...record, cover: await fileToDataUrl(state.pendingCoverFile) };
 }
 
 function exportFormat(format) {
@@ -1561,6 +1756,11 @@ function setupEvents() {
     reader.readAsText(file);
   });
   $("#loadDatabase").addEventListener("click", () => $("#importInput").click());
+  $("#loadCovers").addEventListener("click", chooseCoverFolder);
+  $("#coverFolderInput").addEventListener("change", () => {
+    loadCoverFilesFromInput($("#coverFolderInput").files || []);
+    $("#coverFolderInput").value = "";
+  });
   $("#saveDatabase").addEventListener("click", async () => {
     if (!window.vinylVault?.saveDatabase) {
       downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json");
