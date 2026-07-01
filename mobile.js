@@ -1489,7 +1489,7 @@ function fileNameFromUrl(url, fallback = "cover.jpg") {
 async function saveRemoteCoverToLocalFolder(record, imageUrl) {
   if (!state.coverDirectoryHandle) return "";
   const response = await fetch(imageUrl, { mode: "cors" });
-  if (!response.ok) throw new Error(`Cover image request failed (${response.status}).`);
+  if (!response.ok || response.type === "opaque") throw new Error(`Cover image request failed (${response.status || "opaque"}).`);
   const blob = await response.blob();
   const fileName = fileNameFromUrl(imageUrl, `${safeFolderName(record.artist || "Cover")} - ${safeFolderName(record.title || "Release")}.jpg`);
   const file = new File([blob], fileName, { type: blob.type || "image/jpeg" });
@@ -1509,12 +1509,16 @@ function currentCoverRecord() {
 }
 
 async function downloadRemoteCoverForManualSave(record, imageUrl) {
-  const response = await fetch(imageUrl, { mode: "cors" });
-  if (!response.ok) throw new Error(`Cover image request failed (${response.status}).`);
-  const blob = await response.blob();
   const folderName = coverFolderForRecord(record);
   const fileName = fileNameFromUrl(imageUrl, `${safeFolderName(record.artist || "Cover")} - ${safeFolderName(record.title || "Release")}.jpg`);
-  downloadBlob(blob, fileName);
+  try {
+    const response = await fetch(imageUrl, { mode: "cors" });
+    if (!response.ok || response.type === "opaque") throw new Error(`Cover image request failed (${response.status || "opaque"}).`);
+    const blob = await response.blob();
+    downloadBlob(blob, fileName);
+  } catch {
+    downloadRemoteUrl(imageUrl, fileName);
+  }
   return `Covers/${folderName}/${fileName}`;
 }
 
@@ -1718,6 +1722,15 @@ function downloadBlob(blob, fileName) {
   link.download = fileName;
   link.click();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function downloadRemoteUrl(imageUrl, fileName) {
+  const link = document.createElement("a");
+  link.href = imageUrl;
+  link.download = fileName;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.click();
 }
 
 function openLightbox(src) {
