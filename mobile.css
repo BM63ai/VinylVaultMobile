@@ -495,6 +495,12 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   border-radius: 8px;
   background: rgba(7, 10, 14, 0.74);
 }
+.sticky-actions .danger {
+  grid-column: 1 / -1;
+}
+.sticky-actions .danger[hidden] {
+  display: none;
+}
 .primary {
   color: #071017;
   border-color: var(--gold-soft);

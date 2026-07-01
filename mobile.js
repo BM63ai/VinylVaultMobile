@@ -1846,6 +1846,7 @@ function setupEvents() {
     if (!fields.cover.value) fields.cover.value = `Covers/${safeFolderName(displayFormat(formatAliases[fields.format.value] || fields.format.value))}/${file.name}`;
     updateCoverPreview();
   });
+  $("#loadCoverImage").addEventListener("click", () => $("#coverInput").click());
   fields.cover.addEventListener("input", updateCoverPreview);
   fields.format.addEventListener("change", applyFormatDefaults);
   fields.format.addEventListener("blur", applyFormatDefaults);

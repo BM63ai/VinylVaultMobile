@@ -80,7 +80,6 @@
                 <p id="formMode">Add Record</p>
                 <h2 id="formTitle">Release Details</h2>
               </div>
-              <button id="cancelEdit" type="button">Cancel</button>
             </div>
 
             <details open>
@@ -158,8 +157,9 @@
               <summary>Cover Image</summary>
               <div class="cover-edit">
                 <div id="formCoverPreview" class="cover-preview"></div>
-                <label class="field"><span>Cover Source</span><input id="cover" placeholder="Local image or cover path"></label>
-                <label class="file-control"><span>Choose Image</span><input id="coverInput" type="file" accept="image/*"></label>
+                <input id="cover" type="hidden">
+                <input id="coverInput" class="hidden-file-input" type="file" accept="image/*">
+                <button id="loadCoverImage" type="button">Load Image</button>
                 <button id="saveCoverImage" type="button">Save Image</button>
                 <button id="removeCover" type="button">Remove Cover</button>
               </div>
@@ -167,6 +167,7 @@
 
             <div class="sticky-actions">
               <button id="deleteRecord" class="danger" type="button">Delete</button>
+              <button id="cancelEdit" type="button">Cancel</button>
               <button class="primary" type="submit">Save</button>
             </div>
           </form>
