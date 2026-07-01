@@ -576,13 +576,93 @@ function discogsApiUrl(path, params = {}) {
   return url.toString();
 }
 
+function discogsFormatKeywords(format) {
+  const value = stringValue(format).toLowerCase();
+  const keywords = [];
+  if (value.includes("7\"") || value.includes("7'") || value.includes("7 inch")) keywords.push("7\"", "7 inch", "7-inch", "single");
+  if (value.includes("10\"") || value.includes("10'") || value.includes("10 inch")) keywords.push("10\"", "10 inch", "10-inch");
+  if (value.includes("12\"") || value.includes("12'") || value.includes("12 inch")) keywords.push("12\"", "12 inch", "12-inch", "single", "maxi-single");
+  if (value.includes("single")) keywords.push("single", "maxi-single");
+  if (value.includes("album")) keywords.push("album", "lp", "vinyl");
+  if (value.includes("ep")) keywords.push("ep", "mini-album");
+  if (value.includes("picture disc")) keywords.push("picture disc", "picture", "p/s");
+  if (value.includes("zoetrope")) keywords.push("zoetrope", "picture disc");
+  if (value.includes("shaped")) keywords.push("shaped", "shape", "picture disc");
+  if (value.includes("box")) keywords.push("box set", "boxset", "box");
+  if (value.includes("flexi")) keywords.push("flexi", "flexi-disc", "flexi disc");
+  if (value.includes("cassette")) keywords.push("cassette", "tape");
+  if (value.includes("cassingle")) keywords.push("cassingle", "cassette single", "tape single");
+  if (value.includes("blu")) keywords.push("blu-ray", "bluray");
+  if (value.includes("dvd")) keywords.push("dvd");
+  if (value.includes("cd single")) keywords.push("cd single", "cd maxi", "cd", "single");
+  if (value.includes("cd album")) keywords.push("cd album", "cd", "album");
+  if (value.includes("cd")) keywords.push("cd", "compact disc");
+  return [...new Set(keywords)];
+}
+
+function discogsResultSearchText(result = {}) {
+  return [
+    result.title,
+    result.catno,
+    result.country,
+    ...(Array.isArray(result.label) ? result.label : [result.label]),
+    ...(Array.isArray(result.format) ? result.format : [result.format])
+  ].filter(Boolean).join(" ").toLowerCase();
+}
+
+function isUnofficialDiscogsResult(result = {}) {
+  return /\b(unofficial|unofficial release|bootleg|counterfeit|pirate|not on label)\b/i.test(discogsResultSearchText(result));
+}
+
+function isUkDiscogsResult(result = {}) {
+  return /^(uk|united kingdom)$/i.test(stringValue(result.country));
+}
+
+function discogsResultYear(result = {}) {
+  const year = Number(result.year);
+  return Number.isFinite(year) ? year : 0;
+}
+
+function discogsResultScore(result = {}, context = {}) {
+  const text = discogsResultSearchText(result);
+  let score = 0;
+  if (context.catno && stringValue(result.catno).toLowerCase() === context.catno.toLowerCase()) score += 120;
+  if (context.catno && text.includes(context.catno.toLowerCase())) score += 50;
+  if (context.artist && text.includes(context.artist.toLowerCase())) score += 35;
+  if (context.title && text.includes(context.title.toLowerCase())) score += 35;
+  context.formatKeywords.forEach((keyword) => {
+    if (text.includes(keyword)) score += 90;
+  });
+  if (context.formatKeywords.length && !context.formatKeywords.some((keyword) => text.includes(keyword))) score -= 25;
+  if (isUkDiscogsResult(result)) score += 1000;
+  if (result.cover_image || result.thumb) score += 5;
+  return score;
+}
+
+function sortDiscogsResultsForMobile(results = [], context = {}) {
+  return [...results]
+    .map((result, index) => ({ result, index, score: discogsResultScore(result, context) }))
+    .sort((a, b) => {
+      const ukSort = Number(isUkDiscogsResult(b.result)) - Number(isUkDiscogsResult(a.result));
+      if (ukSort) return ukSort;
+      const scoreSort = b.score - a.score;
+      if (scoreSort) return scoreSort;
+      const yearSort = discogsResultYear(b.result) - discogsResultYear(a.result);
+      if (yearSort) return yearSort;
+      return a.index - b.index;
+    })
+    .map((item) => item.result);
+}
+
 function discogsResultMeta(result = {}) {
   return [
     result.year,
     result.country,
-    Array.isArray(result.label) ? result.label.slice(0, 2).join(", ") : result.label?.[0],
+    Array.isArray(result.label) ? result.label.join(", ") : result.label?.[0],
     Array.isArray(result.catno) ? result.catno.join(", ") : result.catno,
-    Array.isArray(result.format) ? result.format.slice(0, 3).join(", ") : result.format?.[0]
+    Array.isArray(result.format) ? result.format.join(", ") : result.format?.[0],
+    Array.isArray(result.style) ? result.style.join(", ") : result.style,
+    Array.isArray(result.genre) ? result.genre.join(", ") : result.genre
   ].filter(Boolean).join(" / ");
 }
 
@@ -685,28 +765,70 @@ async function applyDiscogsResult(index) {
 }
 
 async function searchDiscogsFromMobileForm() {
-  const terms = [
-    fields.artist.value,
-    fields.title.value,
-    fields.catalogueNumber.value,
-    fields.barCode.value
-  ].map((value) => value.trim()).filter(Boolean);
-  if (!terms.length) {
-    alert("Enter an artist, title, or catalogue number before searching Discogs.");
+  const artist = fields.artist.value.trim();
+  const title = fields.title.value.trim();
+  const format = fields.format.value.trim();
+  const barcode = fields.barCode.value.replace(/\D/g, "");
+  const catno = fields.catalogueNumber.value.trim();
+  const hasArtist = Boolean(artist);
+  const hasTitle = Boolean(title);
+  const hasBarcode = Boolean(barcode);
+  const hasCatno = Boolean(catno);
+  const validDiscogsSearch =
+    hasBarcode ||
+    hasCatno ||
+    (hasArtist && hasTitle) ||
+    (hasArtist && hasCatno) ||
+    (hasArtist && hasBarcode) ||
+    (hasTitle && hasCatno) ||
+    (hasTitle && hasBarcode);
+  if (!validDiscogsSearch) {
+    alert("Discogs search needs Artist + Title, Artist + Catalogue Number, Artist + Barcode, Title + Catalogue Number, Title + Barcode, Barcode only, or Catalogue Number only.");
     return;
   }
-  openDiscogsModal();
+  const searchButton = $("#discogsSearchForm");
+  searchButton.disabled = true;
+  searchButton.textContent = "Searching...";
   try {
-    const response = await fetch(discogsApiUrl("database/search", {
-      q: terms.join(" "),
+    const baseParams = {
       type: "release",
       per_page: 25
-    }));
+    };
+    if (artist) baseParams.artist = artist;
+    if (title) baseParams.release_title = title;
+    if (barcode) baseParams.barcode = barcode;
+    if (catno) baseParams.catno = catno;
+    const response = await fetch(discogsApiUrl("database/search", baseParams));
     if (!response.ok) throw new Error(`Discogs search failed (${response.status}).`);
     const payload = await response.json();
-    renderDiscogsResults(payload.results || []);
+    const payloads = [payload];
+    const formatKeywords = discogsFormatKeywords(format);
+    if (!barcode && formatKeywords.length && (artist || title || catno)) {
+      const broadResponse = await fetch(discogsApiUrl("database/search", {
+        ...baseParams,
+        q: [artist, title, catno, ...formatKeywords].filter(Boolean).join(" ")
+      }));
+      if (broadResponse.ok) payloads.push(await broadResponse.json());
+    }
+    const seen = new Set();
+    const combinedResults = [];
+    payloads.flatMap((item) => Array.isArray(item.results) ? item.results : []).forEach((result) => {
+      const key = result.id || [result.title, result.catno, result.year].join("|");
+      if (seen.has(key)) return;
+      seen.add(key);
+      combinedResults.push(result);
+    });
+    const results = sortDiscogsResultsForMobile(
+      combinedResults.filter((result) => !isUnofficialDiscogsResult(result)),
+      { artist, title, catno, formatKeywords }
+    ).slice(0, 25);
+    $("#discogsModal").hidden = false;
+    renderDiscogsResults(results);
   } catch (error) {
-    $("#discogsResults").innerHTML = `<div class="discogs-empty">${escapeHtml(error.message || "Discogs search failed.")}</div>`;
+    openDiscogsModal(error.message || "Discogs search failed.");
+  } finally {
+    searchButton.disabled = false;
+    searchButton.textContent = "Search Discogs";
   }
 }
 
@@ -764,6 +886,15 @@ function setupAccordionSections() {
       sections.forEach((other) => {
         if (other !== section) other.open = false;
       });
+      window.setTimeout(() => {
+        const headerBottom = $(".app-header")?.getBoundingClientRect().bottom || 0;
+        const rect = section.getBoundingClientRect();
+        if (rect.top < headerBottom + 8) {
+          window.scrollBy({ top: rect.top - headerBottom - 8, behavior: "smooth" });
+        } else if (rect.top > window.innerHeight * 0.54) {
+          window.scrollBy({ top: rect.top - window.innerHeight * 0.34, behavior: "smooth" });
+        }
+      }, 80);
     });
   });
 }
