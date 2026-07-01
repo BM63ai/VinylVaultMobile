@@ -484,17 +484,13 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   color: var(--muted);
 }
 .sticky-actions {
-  position: sticky;
-  bottom: calc(env(safe-area-inset-bottom) + 10px);
-  z-index: 10;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
   padding: 10px;
   border: 1px solid rgba(216, 171, 90, 0.22);
   border-radius: 8px;
-  background: rgba(7, 10, 14, 0.94);
-  backdrop-filter: blur(10px);
+  background: rgba(7, 10, 14, 0.74);
 }
 .primary {
   color: #071017;

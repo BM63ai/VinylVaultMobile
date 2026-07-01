@@ -1069,7 +1069,7 @@ function renderCreditsEditor(credits = {}) {
   $("#creditsEditor").innerHTML = Object.keys(creditGroups).map((key) => `
     <div class="field">
       <span>${escapeHtml(creditLabels[key])}</span>
-      ${Array.from({ length: creditGroups[key] }, (_, index) => `<input data-credit="${key}" value="${escapeHtml(normalized[key][index] || "")}" placeholder="${escapeHtml(creditLabels[key])} ${index + 1}">`).join("")}
+      ${Array.from({ length: creditGroups[key] }, (_, index) => `<input data-credit="${key}" value="${escapeHtml(normalized[key][index] || "")}">`).join("")}
     </div>
   `).join("");
 }
@@ -1287,7 +1287,6 @@ function newRecord() {
   clearPendingCover();
   if (!state.activeFormat) state.activeFormat = "Albums";
   setForm({
-    format: formatAliases[defaultFormatForActiveTab()] || defaultFormatForActiveTab(),
     signed: "No",
     sealed: "No",
     promo: "No",
