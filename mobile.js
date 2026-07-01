@@ -61,6 +61,7 @@ const state = {
   editingId: "",
   pendingCoverFile: null,
   pendingCoverUrl: "",
+  pendingRemoteCoverUrl: "",
   coverDirectoryHandle: null,
   coverFiles: new Map(),
   coverFileUrls: [],
@@ -872,7 +873,7 @@ function mapDiscogsTrackListing(tracklist = []) {
     .filter((track) => track.title || track.duration);
 }
 
-async function applyDiscogsReleaseToForm(result = {}, release = {}) {
+function applyDiscogsReleaseToForm(result = {}, release = {}) {
   const titleParts = discogsTitleParts(result.title || release.title);
   fields.artist.value = titleParts.artist || fields.artist.value;
   fields.title.value = release.title || titleParts.title || fields.title.value;
@@ -887,12 +888,8 @@ async function applyDiscogsReleaseToForm(result = {}, release = {}) {
   fields.releaseInfo.value = release.notes || fields.releaseInfo.value;
   const remoteCover = release.images?.[0]?.uri || result.cover_image || "";
   if (remoteCover) {
-    try {
-      const coverRecord = readFormRecord();
-      fields.cover.value = await saveRemoteCoverToLocalFolder(coverRecord, remoteCover) || await imageUrlToDataUrl(remoteCover);
-    } catch {
-      fields.cover.value = fields.cover.value || "";
-    }
+    state.pendingRemoteCoverUrl = remoteCover;
+    fields.cover.value = remoteCover;
   }
   const tracks = mapDiscogsTrackListing(release.tracklist);
   if (tracks.length) renderTrackEditor(tracks);
@@ -909,7 +906,7 @@ async function applyDiscogsResult(index) {
     const response = await fetch(discogsApiUrl(`releases/${result.id}`));
     if (!response.ok) throw new Error(`Discogs release request failed (${response.status}).`);
     const release = await response.json();
-    await applyDiscogsReleaseToForm(result, release);
+    applyDiscogsReleaseToForm(result, release);
   } catch (error) {
     $("#discogsResults").innerHTML = `<div class="discogs-empty">${escapeHtml(error.message || "Discogs release load failed.")}</div>`;
   }
@@ -1371,6 +1368,7 @@ function clearPendingCover() {
   state.pendingCoverFile = null;
   if (state.pendingCoverUrl) URL.revokeObjectURL(state.pendingCoverUrl);
   state.pendingCoverUrl = "";
+  state.pendingRemoteCoverUrl = "";
   $("#coverInput").value = "";
 }
 
@@ -1412,7 +1410,7 @@ function setForm(record = {}) {
 }
 
 function updateCoverPreview() {
-  $("#formCoverPreview").innerHTML = coverImage(state.pendingCoverUrl || fields.cover.value);
+  $("#formCoverPreview").innerHTML = coverImage(state.pendingCoverUrl || state.pendingRemoteCoverUrl || fields.cover.value);
 }
 
 function readFormRecord() {
@@ -1499,17 +1497,31 @@ async function saveRemoteCoverToLocalFolder(record, imageUrl) {
 }
 
 async function attachCover(record) {
-  if (!state.pendingCoverFile) return record;
-  if (window.vinylVault?.saveCoverFile) {
+  if (state.pendingCoverFile && window.vinylVault?.saveCoverFile) {
     const formatFolder = safeFolderName(displayFormat(record.format));
     const fileName = state.pendingCoverFile.name;
     const cover = await window.vinylVault.saveCoverFile({ format: formatFolder, fileName, buffer: await state.pendingCoverFile.arrayBuffer() });
     return { ...record, cover };
   }
-  if (state.coverDirectoryHandle) {
+  if (state.pendingCoverFile && state.coverDirectoryHandle) {
     return { ...record, cover: await saveCoverFileToLocalFolder(record, state.pendingCoverFile) };
   }
-  return { ...record, cover: await fileToDataUrl(state.pendingCoverFile) };
+  if (state.pendingCoverFile) {
+    return { ...record, cover: await fileToDataUrl(state.pendingCoverFile) };
+  }
+  if (!state.pendingRemoteCoverUrl) return record;
+  if (state.coverDirectoryHandle) {
+    try {
+      return { ...record, cover: await saveRemoteCoverToLocalFolder(record, state.pendingRemoteCoverUrl) };
+    } catch {
+      // Fall back to embedding below when folder write or image save is blocked.
+    }
+  }
+  try {
+    return { ...record, cover: await imageUrlToDataUrl(state.pendingRemoteCoverUrl) };
+  } catch {
+    return { ...record, cover: state.pendingRemoteCoverUrl };
+  }
 }
 
 function exportFormat(format) {
@@ -1709,6 +1721,7 @@ function setupEvents() {
     if (!file) return;
     state.pendingCoverFile = file;
     state.pendingCoverUrl = URL.createObjectURL(file);
+    state.pendingRemoteCoverUrl = "";
     if (!fields.cover.value) fields.cover.value = `Covers/${safeFolderName(displayFormat(formatAliases[fields.format.value] || fields.format.value))}/${file.name}`;
     updateCoverPreview();
   });
