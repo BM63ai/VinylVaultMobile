@@ -1496,6 +1496,16 @@ async function saveRemoteCoverToLocalFolder(record, imageUrl) {
   return saveCoverFileToLocalFolder(record, file);
 }
 
+async function downloadRemoteCoverForManualSave(record, imageUrl) {
+  const response = await fetch(imageUrl, { mode: "cors" });
+  if (!response.ok) throw new Error(`Cover image request failed (${response.status}).`);
+  const blob = await response.blob();
+  const folderName = coverFolderForRecord(record);
+  const fileName = fileNameFromUrl(imageUrl, `${safeFolderName(record.artist || "Cover")} - ${safeFolderName(record.title || "Release")}.jpg`);
+  downloadBlob(blob, fileName);
+  return `Covers/${folderName}/${fileName}`;
+}
+
 async function attachCover(record) {
   if (state.pendingCoverFile && window.vinylVault?.saveCoverFile) {
     const formatFolder = safeFolderName(displayFormat(record.format));
@@ -1514,14 +1524,33 @@ async function attachCover(record) {
     try {
       return { ...record, cover: await saveRemoteCoverToLocalFolder(record, state.pendingRemoteCoverUrl) };
     } catch {
-      // Fall back to embedding below when folder write or image save is blocked.
+      // Fall back to browser download below when folder write is blocked.
     }
   }
   try {
-    return { ...record, cover: await imageUrlToDataUrl(state.pendingRemoteCoverUrl) };
+    return { ...record, cover: await downloadRemoteCoverForManualSave(record, state.pendingRemoteCoverUrl) };
   } catch {
-    return { ...record, cover: state.pendingRemoteCoverUrl };
+    try {
+      return { ...record, cover: await imageUrlToDataUrl(state.pendingRemoteCoverUrl) };
+    } catch {
+      return { ...record, cover: state.pendingRemoteCoverUrl };
+    }
   }
+}
+
+function coverSaveMessage(record) {
+  if (!state.pendingRemoteCoverUrl && !state.pendingCoverFile) return "Release saved locally. Export or Save Database to write a JSON file.";
+  const cover = stringValue(record.cover);
+  if (/^Covers\//i.test(cover) && !state.coverDirectoryHandle) {
+    return "Release saved. The cover image was downloaded; save or move it into the matching Covers format folder, then Save Database.";
+  }
+  if (/^Covers\//i.test(cover)) {
+    return "Release and cover saved locally. Save Database to write the JSON file.";
+  }
+  if (/^data:/i.test(cover)) {
+    return "Release saved with embedded cover image. Save Database to write the JSON file.";
+  }
+  return "Release saved locally. Save Database to write the JSON file.";
 }
 
 function exportFormat(format) {
@@ -1613,6 +1642,15 @@ function downloadJson(payload, fileName) {
   URL.revokeObjectURL(url);
 }
 
+function downloadBlob(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 function openLightbox(src) {
   const displaySrc = coverDisplaySrc(src);
   if (!displaySrc || displaySrc === blankCover) return;
@@ -1667,8 +1705,9 @@ async function saveForm(event) {
   if (!recordMatchesActiveFormat(record)) {
     state.activeFormat = tabFormat(record.format) || storedFormatLabel(record.format) || state.activeFormat;
   }
+  const message = coverSaveMessage(record);
   clearPendingCover();
-  saveLocal(true, "Release saved locally. Export or Save Database to write a JSON file.");
+  saveLocal(true, message);
   renderAll();
   openDetail(record.id);
 }

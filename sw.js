@@ -1,4 +1,4 @@
-const CACHE_NAME = "vinyl-vault-mobile-v3";
+const CACHE_NAME = "vinyl-vault-mobile-v4";
 const APP_SHELL = [
   "./",
   "./index.html",
