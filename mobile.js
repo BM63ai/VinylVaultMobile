@@ -64,6 +64,7 @@ const state = {
   pendingRemoteCoverUrl: "",
   coverDirectoryHandle: null,
   coverFiles: new Map(),
+  coverArchiveFiles: new Map(),
   coverFileUrls: [],
   discogsResults: [],
   activeScreen: "collectionScreen"
@@ -493,7 +494,7 @@ function saveLocal(markDirty = true, message = "") {
     return true;
   } catch (error) {
     const sessionNote = markDirty
-      ? "Records are loaded for this session only. Use Save Database or Export Database after making changes."
+      ? "Records are loaded for this session only. Use Save Database or Save ZIP Backup after making changes."
       : "Records are loaded for this session only.";
     $("#dataStatus").textContent = `${message || "Database loaded."} Browser storage is full on this device, so it was not saved locally. ${sessionNote}`;
     return false;
@@ -530,6 +531,26 @@ function normalizeCoverLookupPath(value) {
     .toLowerCase();
 }
 
+function normalizeArchivePath(value) {
+  return stringValue(value)
+    .replace(/\\/g, "/")
+    .replace(/^\.\//, "")
+    .replace(/^\.\.\//, "")
+    .replace(/^\/+/, "")
+    .split("/")
+    .map((part) => safeFolderName(part))
+    .filter(Boolean)
+    .join("/");
+}
+
+function coverArchivePath(relativePath = "", fileName = "cover.jpg") {
+  const normalized = normalizeArchivePath(relativePath || fileName);
+  if (!normalized) return `Covers/Loose/${safeFolderName(fileName)}`;
+  if (/^covers\//i.test(normalized)) return `Covers/${normalized.replace(/^covers\//i, "")}`;
+  if (normalized.includes("/")) return `Covers/${normalized}`;
+  return `Covers/Loose/${normalized}`;
+}
+
 function coverLookupKeys(src) {
   const normalized = normalizeCoverLookupPath(src);
   if (!normalized || /^(data:|blob:|https?:|file:)/i.test(normalized)) return [];
@@ -543,6 +564,7 @@ function addCoverFileToIndex(file, relativePath = file.name) {
   if (!file || !/^image\//i.test(file.type || "")) return;
   const url = URL.createObjectURL(file);
   state.coverFileUrls.push(url);
+  state.coverArchiveFiles.set(coverArchivePath(relativePath, file.name), file);
   const normalized = normalizeCoverLookupPath(relativePath || file.webkitRelativePath || file.name);
   const withoutTopFolder = normalized.split("/").slice(1).join("/");
   const keys = uniqueCleanValues([
@@ -559,6 +581,7 @@ function clearCoverFileIndex() {
   state.coverFileUrls.forEach((url) => URL.revokeObjectURL(url));
   state.coverFileUrls = [];
   state.coverFiles.clear();
+  state.coverArchiveFiles.clear();
 }
 
 function localCoverSrc(src) {
@@ -1791,6 +1814,207 @@ function downloadRemoteUrl(imageUrl, fileName) {
   link.click();
 }
 
+const crcTable = (() => {
+  const table = new Uint32Array(256);
+  for (let n = 0; n < 256; n += 1) {
+    let c = n;
+    for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c >>> 0;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let crc = 0xffffffff;
+  for (let index = 0; index < bytes.length; index += 1) {
+    crc = crcTable[(crc ^ bytes[index]) & 0xff] ^ (crc >>> 8);
+  }
+  return (crc ^ 0xffffffff) >>> 0;
+}
+
+function zipDateParts(date = new Date()) {
+  const year = Math.max(1980, date.getFullYear());
+  return {
+    time: (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2),
+    date: ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate()
+  };
+}
+
+function writeZipHeader(signature, values, size) {
+  const buffer = new ArrayBuffer(size);
+  const view = new DataView(buffer);
+  view.setUint32(0, signature, true);
+  values.forEach(([offset, method, value]) => view[method](offset, value, true));
+  return new Uint8Array(buffer);
+}
+
+function uint16(value, max = 0xffff) {
+  return Math.min(Number(value) || 0, max);
+}
+
+async function createZipBlob(fileEntries) {
+  const encoder = new TextEncoder();
+  const localParts = [];
+  const centralParts = [];
+  let offset = 0;
+  const now = zipDateParts();
+  for (const entry of fileEntries) {
+    const name = normalizeArchivePath(entry.name);
+    if (!name) continue;
+    const nameBytes = encoder.encode(name);
+    const bytes = new Uint8Array(await entry.blob.arrayBuffer());
+    const crc = crc32(bytes);
+    const localHeader = writeZipHeader(0x04034b50, [
+      [4, "setUint16", 20],
+      [6, "setUint16", 0],
+      [8, "setUint16", 0],
+      [10, "setUint16", now.time],
+      [12, "setUint16", now.date],
+      [14, "setUint32", crc],
+      [18, "setUint32", bytes.length],
+      [22, "setUint32", bytes.length],
+      [26, "setUint16", nameBytes.length],
+      [28, "setUint16", 0]
+    ], 30);
+    localParts.push(localHeader, nameBytes, bytes);
+    const centralHeader = writeZipHeader(0x02014b50, [
+      [4, "setUint16", 20],
+      [6, "setUint16", 20],
+      [8, "setUint16", 0],
+      [10, "setUint16", 0],
+      [12, "setUint16", now.time],
+      [14, "setUint16", now.date],
+      [16, "setUint32", crc],
+      [20, "setUint32", bytes.length],
+      [24, "setUint32", bytes.length],
+      [28, "setUint16", nameBytes.length],
+      [30, "setUint16", 0],
+      [32, "setUint16", 0],
+      [34, "setUint16", 0],
+      [36, "setUint16", 0],
+      [38, "setUint32", 0],
+      [42, "setUint32", offset]
+    ], 46);
+    centralParts.push(centralHeader, nameBytes);
+    offset += localHeader.length + nameBytes.length + bytes.length;
+  }
+  const centralSize = centralParts.reduce((total, part) => total + part.length, 0);
+  const endHeader = writeZipHeader(0x06054b50, [
+    [4, "setUint16", 0],
+    [6, "setUint16", 0],
+    [8, "setUint16", uint16(centralParts.length / 2)],
+    [10, "setUint16", uint16(centralParts.length / 2)],
+    [12, "setUint32", centralSize],
+    [16, "setUint32", offset],
+    [20, "setUint16", 0]
+  ], 22);
+  return new Blob([...localParts, ...centralParts, endHeader], { type: "application/zip" });
+}
+
+function readZipEntries(arrayBuffer) {
+  const bytes = new Uint8Array(arrayBuffer);
+  const view = new DataView(arrayBuffer);
+  const decoder = new TextDecoder();
+  let endOffset = -1;
+  for (let index = bytes.length - 22; index >= Math.max(0, bytes.length - 66000); index -= 1) {
+    if (view.getUint32(index, true) === 0x06054b50) {
+      endOffset = index;
+      break;
+    }
+  }
+  if (endOffset < 0) throw new Error("This is not a readable ZIP backup.");
+  const entryCount = view.getUint16(endOffset + 10, true);
+  let cursor = view.getUint32(endOffset + 16, true);
+  const entries = [];
+  for (let index = 0; index < entryCount; index += 1) {
+    if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error("ZIP directory is damaged.");
+    const method = view.getUint16(cursor + 10, true);
+    const compressedSize = view.getUint32(cursor + 20, true);
+    const fileNameLength = view.getUint16(cursor + 28, true);
+    const extraLength = view.getUint16(cursor + 30, true);
+    const commentLength = view.getUint16(cursor + 32, true);
+    const localOffset = view.getUint32(cursor + 42, true);
+    const name = decoder.decode(bytes.slice(cursor + 46, cursor + 46 + fileNameLength));
+    if (method !== 0) throw new Error("This ZIP uses compression the mobile app cannot read. Use a ZIP saved by Vinyl Vault Mobile.");
+    const localNameLength = view.getUint16(localOffset + 26, true);
+    const localExtraLength = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + localNameLength + localExtraLength;
+    entries.push({ name, blob: new Blob([bytes.slice(dataStart, dataStart + compressedSize)]) });
+    cursor += 46 + fileNameLength + extraLength + commentLength;
+  }
+  return entries;
+}
+
+function extensionForBlob(blob) {
+  if (/png/i.test(blob.type)) return "png";
+  if (/webp/i.test(blob.type)) return "webp";
+  if (/gif/i.test(blob.type)) return "gif";
+  return "jpg";
+}
+
+function mimeForPath(path) {
+  if (/\.png$/i.test(path)) return "image/png";
+  if (/\.webp$/i.test(path)) return "image/webp";
+  if (/\.gif$/i.test(path)) return "image/gif";
+  return "image/jpeg";
+}
+
+async function dataUrlToBlob(dataUrl) {
+  return fetch(dataUrl).then((response) => response.blob());
+}
+
+async function buildZipBackupBlob() {
+  const payload = buildDatabasePayload();
+  const files = new Map();
+  for (const [name, file] of state.coverArchiveFiles.entries()) {
+    files.set(coverArchivePath(name, file.name), file);
+  }
+  for (const record of payload.records) {
+    if (!/^data:/i.test(record.cover || "")) continue;
+    const blob = await dataUrlToBlob(record.cover);
+    const fileName = `${safeFolderName(record.artist || "Cover")} - ${safeFolderName(record.title || "Release")}.${extensionForBlob(blob)}`;
+    const path = `Covers/${coverFolderForRecord(record)}/${fileName}`;
+    files.set(path, blob);
+    record.cover = path;
+  }
+  const entries = [
+    {
+      name: "Vinyl_Vault_database.json",
+      blob: new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" })
+    },
+    ...[...files.entries()].map(([name, blob]) => ({ name, blob }))
+  ];
+  return { blob: await createZipBlob(entries), coverCount: files.size };
+}
+
+async function saveZipBackup() {
+  try {
+    $("#dataStatus").textContent = "Creating ZIP backup...";
+    const { blob, coverCount } = await buildZipBackupBlob();
+    downloadBlob(blob, "Vinyl_Vault_Backup.zip");
+    localStorage.removeItem(dirtyKey);
+    $("#dataStatus").textContent = `ZIP backup created with ${state.records.length} records and ${coverCount} cover images. Save it to iCloud Drive or On My iPhone from the iPhone save prompt.`;
+  } catch (error) {
+    $("#dataStatus").textContent = `ZIP backup failed: ${error.message}`;
+  }
+}
+
+async function loadZipBackupFile(file) {
+  $("#dataStatus").textContent = "Loading ZIP backup...";
+  const entries = readZipEntries(await file.arrayBuffer());
+  const databaseEntry = entries.find((entry) => /(^|\/)vinyl_vault_database\.json$/i.test(entry.name))
+    || entries.find((entry) => /\.json$/i.test(entry.name));
+  if (!databaseEntry) throw new Error("No database JSON file was found in the ZIP.");
+  const payload = JSON.parse(await databaseEntry.blob.text());
+  const coverEntries = entries.filter((entry) => /^covers\//i.test(entry.name) && /\.(jpe?g|png|webp|gif)$/i.test(entry.name));
+  clearCoverFileIndex();
+  coverEntries.forEach((entry) => {
+    const fileName = entry.name.split("/").pop() || "cover.jpg";
+    addCoverFileToIndex(new File([entry.blob], fileName, { type: mimeForPath(entry.name) }), entry.name);
+  });
+  importPayload(payload, `Loaded ZIP backup with ${coverEntries.length} cover images.`);
+}
+
 function openLightbox(src) {
   const displaySrc = coverDisplaySrc(src);
   if (!displaySrc || displaySrc === blankCover) return;
@@ -1931,7 +2155,7 @@ function setupEvents() {
     if (!confirm(`Delete ${record?.artist || ""} - ${record?.title || "this release"}?`)) return;
     state.records = state.records.filter((item) => item.id !== id);
     state.selectedId = "";
-    saveLocal(true, "Release deleted locally. Export or Save Database to write a JSON file.");
+    saveLocal(true, "Release deleted locally. Use Save Database or Save ZIP Backup to write a backup file.");
     renderAll();
     showScreen("collectionScreen");
   });
@@ -1954,7 +2178,19 @@ function setupEvents() {
     });
     reader.readAsText(file);
   });
+  $("#zipImportInput").addEventListener("change", async () => {
+    const [file] = $("#zipImportInput").files;
+    if (!file) return;
+    try {
+      await loadZipBackupFile(file);
+    } catch (error) {
+      $("#dataStatus").textContent = `ZIP load failed: ${error.message}`;
+    } finally {
+      $("#zipImportInput").value = "";
+    }
+  });
   $("#loadDatabase").addEventListener("click", () => $("#importInput").click());
+  $("#loadZipBackup").addEventListener("click", () => $("#zipImportInput").click());
   $("#loadCovers").addEventListener("click", chooseCoverFolder);
   $("#coverFolderInput").addEventListener("change", () => {
     loadCoverFilesFromInput($("#coverFolderInput").files || []);
@@ -1976,6 +2212,7 @@ function setupEvents() {
       $("#dataStatus").textContent = `Save failed: ${error.message}`;
     }
   });
+  $("#saveZipBackup").addEventListener("click", saveZipBackup);
   $("#resetDropdowns").addEventListener("click", () => { refreshOptions(); $("#dataStatus").textContent = "Dropdowns rebuilt from current records."; });
   $("#clearLocalData").addEventListener("click", () => {
     if (!confirm("Clear all local mobile data? Save Database first if you need a backup.")) return;
@@ -2020,7 +2257,7 @@ async function init() {
       $("#dataStatus").textContent = "No local browser data loaded. Import Vinyl_Vault_database.json to begin.";
     }
   } else if (localStorage.getItem(dirtyKey) === "true") {
-    $("#dataStatus").textContent = "Unsaved local mobile changes loaded. Export or save the database when ready.";
+    $("#dataStatus").textContent = "Unsaved local mobile changes loaded. Save the database or ZIP backup when ready.";
   }
   renderAll();
 }
