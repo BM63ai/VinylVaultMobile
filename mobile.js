@@ -1373,6 +1373,10 @@ function showScreen(screenId) {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
+function returnToToolsAfterSave() {
+  window.setTimeout(() => showScreen("toolsScreen"), 250);
+}
+
 function readTrackEditor() {
   const rows = $$("#trackEditor .track-card").map((card) => {
     if (card.dataset.type === "header") return { type: "header", title: card.querySelector("[data-field='header']").value.trim() };
@@ -1994,7 +1998,8 @@ async function saveZipBackup() {
     const { blob, coverCount } = await buildZipBackupBlob();
     downloadBlob(blob, "Vinyl_Vault_Backup.zip");
     localStorage.removeItem(dirtyKey);
-    $("#dataStatus").textContent = `ZIP backup created with ${state.records.length} records and ${coverCount} cover images. Save it to iCloud Drive or On My iPhone from the iPhone save prompt.`;
+    $("#dataStatus").textContent = `ZIP backup created with ${state.records.length} records and ${coverCount} cover images. If prompted, save it to iCloud Drive or On My iPhone.`;
+    returnToToolsAfterSave();
   } catch (error) {
     $("#dataStatus").textContent = `ZIP backup failed: ${error.message}`;
   }
@@ -2205,7 +2210,8 @@ function setupEvents() {
     if (!window.vinylVault?.saveDatabase) {
       downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json");
       localStorage.removeItem(dirtyKey);
-      $("#dataStatus").textContent = "Database file created. On iPhone, save it from the browser download/share prompt.";
+      $("#dataStatus").textContent = "Database file created. If prompted, save it to iCloud Drive or On My iPhone.";
+      returnToToolsAfterSave();
       return;
     }
     if (!confirm("Overwrite your Vinyl Vault database file?")) return;
