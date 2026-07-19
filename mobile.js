@@ -515,7 +515,8 @@ async function loadDatabaseFromDesktopOrFetch() {
     const payload = await window.vinylVault.loadDatabase();
     if (payload) return Array.isArray(payload) ? payload : payload.records;
   }
-  const response = await fetch("Catalogue/Vinyl_Vault_database.json", { cache: "no-store" });
+  let response = await fetch("Catalogue/Vinyl_Vault_database.json", { cache: "no-store" });
+  if (!response.ok) response = await fetch("Catalogue/VV-DB.json", { cache: "no-store" });
   if (!response.ok) throw new Error(`Database request failed (${response.status}).`);
   const payload = await response.json();
   return Array.isArray(payload) ? payload : payload.records;
@@ -2178,19 +2179,23 @@ function setupEvents() {
     });
     reader.readAsText(file);
   });
-  $("#zipImportInput").addEventListener("change", async () => {
-    const [file] = $("#zipImportInput").files;
-    if (!file) return;
-    try {
-      await loadZipBackupFile(file);
-    } catch (error) {
-      $("#dataStatus").textContent = `ZIP load failed: ${error.message}`;
-    } finally {
-      $("#zipImportInput").value = "";
-    }
-  });
+  if ($("#zipImportInput")) {
+    $("#zipImportInput").addEventListener("change", async () => {
+      const [file] = $("#zipImportInput").files;
+      if (!file) return;
+      try {
+        await loadZipBackupFile(file);
+      } catch (error) {
+        $("#dataStatus").textContent = `ZIP load failed: ${error.message}`;
+      } finally {
+        $("#zipImportInput").value = "";
+      }
+    });
+  }
   $("#loadDatabase").addEventListener("click", () => $("#importInput").click());
-  $("#loadZipBackup").addEventListener("click", () => $("#zipImportInput").click());
+  if ($("#loadZipBackup") && $("#zipImportInput")) {
+    $("#loadZipBackup").addEventListener("click", () => $("#zipImportInput").click());
+  }
   $("#loadCovers").addEventListener("click", chooseCoverFolder);
   $("#coverFolderInput").addEventListener("change", () => {
     loadCoverFilesFromInput($("#coverFolderInput").files || []);
@@ -2212,7 +2217,7 @@ function setupEvents() {
       $("#dataStatus").textContent = `Save failed: ${error.message}`;
     }
   });
-  $("#saveZipBackup").addEventListener("click", saveZipBackup);
+  if ($("#saveZipBackup")) $("#saveZipBackup").addEventListener("click", saveZipBackup);
   $("#resetDropdowns").addEventListener("click", () => { refreshOptions(); $("#dataStatus").textContent = "Dropdowns rebuilt from current records."; });
   $("#clearLocalData").addEventListener("click", () => {
     if (!confirm("Clear all local mobile data? Save Database first if you need a backup.")) return;
