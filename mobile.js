@@ -1374,10 +1374,6 @@ function showScreen(screenId) {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function returnToToolsAfterSave() {
-  window.setTimeout(() => showScreen("toolsScreen"), 250);
-}
-
 function readTrackEditor() {
   const rows = $$("#trackEditor .track-card").map((card) => {
     if (card.dataset.type === "header") return { type: "header", title: card.querySelector("[data-field='header']").value.trim() };
@@ -2000,7 +1996,6 @@ async function saveZipBackup() {
     downloadBlob(blob, "Vinyl_Vault_Backup.zip");
     localStorage.removeItem(dirtyKey);
     $("#dataStatus").textContent = `ZIP ready: ${state.records.length} records, ${coverCount} covers. Tap X after saving.`;
-    returnToToolsAfterSave();
   } catch (error) {
     $("#dataStatus").textContent = `ZIP backup failed: ${error.message}`;
   }
@@ -2212,7 +2207,6 @@ function setupEvents() {
       downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json");
       localStorage.removeItem(dirtyKey);
       $("#dataStatus").textContent = "Database ready. Tap X after saving.";
-      returnToToolsAfterSave();
       return;
     }
     if (!confirm("Overwrite your Vinyl Vault database file?")) return;
