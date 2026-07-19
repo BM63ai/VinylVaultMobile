@@ -180,11 +180,14 @@
             <h2>Import / Export</h2>
             <p id="dataStatus" class="status-line">Ready.</p>
             <input id="importInput" class="hidden-file-input" type="file" accept="application/json,.json">
+            <input id="zipImportInput" class="hidden-file-input" type="file" accept="application/zip,.zip">
             <input id="coverFolderInput" class="hidden-file-input" type="file" accept="image/*" multiple webkitdirectory directory>
             <div class="button-grid">
               <button id="loadDatabase" type="button">Load Database</button>
+              <button id="loadZipBackup" type="button">Load ZIP Backup</button>
               <button id="loadCovers" type="button">Covers</button>
               <button id="saveDatabase" type="button">Save Database</button>
+              <button id="saveZipBackup" type="button">Save ZIP Backup</button>
               <button id="resetDropdowns" type="button">Reset Dropdowns</button>
               <button id="clearLocalData" class="danger" type="button">Clear Local Data</button>
             </div>
