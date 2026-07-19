@@ -494,9 +494,9 @@ function saveLocal(markDirty = true, message = "") {
     return true;
   } catch (error) {
     const sessionNote = markDirty
-      ? "Records are loaded for this session only. Use Save Database or Save ZIP Backup after making changes."
+      ? "Session only. Save Database or ZIP Backup after changes."
       : "Records are loaded for this session only.";
-    $("#dataStatus").textContent = `${message || "Database loaded."} Browser storage is full on this device, so it was not saved locally. ${sessionNote}`;
+    $("#dataStatus").textContent = `${message || "Database loaded."} Storage full: ${sessionNote}`;
     return false;
   }
 }
@@ -1368,6 +1368,7 @@ function renderReadonlyCredits(record) {
 
 function showScreen(screenId) {
   state.activeScreen = screenId;
+  document.body.dataset.screen = screenId;
   $$(".screen").forEach((screen) => { screen.hidden = screen.id !== screenId; });
   $("#screenKicker").textContent = screenId === "toolsScreen" ? "Tools" : screenId === "formScreen" ? "Add / Edit" : "Collection";
   window.scrollTo({ top: 0, behavior: "instant" });
@@ -1998,7 +1999,7 @@ async function saveZipBackup() {
     const { blob, coverCount } = await buildZipBackupBlob();
     downloadBlob(blob, "Vinyl_Vault_Backup.zip");
     localStorage.removeItem(dirtyKey);
-    $("#dataStatus").textContent = `ZIP backup created with ${state.records.length} records and ${coverCount} cover images. If prompted, save it to iCloud Drive or On My iPhone.`;
+    $("#dataStatus").textContent = `ZIP ready: ${state.records.length} records, ${coverCount} covers. Tap X after saving.`;
     returnToToolsAfterSave();
   } catch (error) {
     $("#dataStatus").textContent = `ZIP backup failed: ${error.message}`;
@@ -2018,7 +2019,7 @@ async function loadZipBackupFile(file) {
     const fileName = entry.name.split("/").pop() || "cover.jpg";
     addCoverFileToIndex(new File([entry.blob], fileName, { type: mimeForPath(entry.name) }), entry.name);
   });
-  importPayload(payload, `Loaded ZIP backup with ${coverEntries.length} cover images.`);
+  importPayload(payload, `ZIP loaded: ${coverEntries.length} covers.`);
 }
 
 function openLightbox(src) {
@@ -2210,7 +2211,7 @@ function setupEvents() {
     if (!window.vinylVault?.saveDatabase) {
       downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json");
       localStorage.removeItem(dirtyKey);
-      $("#dataStatus").textContent = "Database file created. If prompted, save it to iCloud Drive or On My iPhone.";
+      $("#dataStatus").textContent = "Database ready. Tap X after saving.";
       returnToToolsAfterSave();
       return;
     }
@@ -2265,7 +2266,7 @@ async function init() {
       state.records = records.map(normalizeImportedRecord);
       saveLocal(false, "Loaded local Vinyl Vault database.");
     } catch {
-      $("#dataStatus").textContent = "No local browser data loaded. Import Vinyl_Vault_database.json to begin.";
+      $("#dataStatus").textContent = "No data loaded. Load Database or ZIP Backup.";
     }
   } else if (localStorage.getItem(dirtyKey) === "true") {
     $("#dataStatus").textContent = "Unsaved local mobile changes loaded. Save the database or ZIP backup when ready.";

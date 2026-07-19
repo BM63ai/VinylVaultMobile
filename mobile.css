@@ -60,6 +60,11 @@ h1, h2, h3, p { margin: 0; }
   padding-bottom: calc(var(--format-nav-height) + env(safe-area-inset-bottom));
   background: linear-gradient(145deg, #070a0e, #0b121a 58%, #06080c);
 }
+body[data-screen="toolsScreen"] .mobile-app,
+body[data-screen="detailScreen"] .mobile-app,
+body[data-screen="formScreen"] .mobile-app {
+  padding-bottom: calc(12px + env(safe-area-inset-bottom));
+}
 
 .app-header {
   position: sticky;
@@ -216,6 +221,49 @@ h1, h2, h3, p { margin: 0; }
 }
 .tool-panel h2 { margin-bottom: 8px; font-size: 1.2rem; }
 #dataStatus { margin-bottom: 7px; }
+#toolsScreen .back-button { min-height: 42px; margin-bottom: 10px; }
+#toolsScreen .tool-panel {
+  padding: 10px;
+  margin-bottom: 10px;
+}
+#toolsScreen .tool-panel h2 {
+  margin-bottom: 5px;
+  font-size: 1.05rem;
+}
+#toolsScreen #dataStatus {
+  margin-bottom: 7px;
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+#toolsScreen .button-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+#toolsScreen .button-grid button {
+  min-height: 42px;
+  padding: 7px 8px;
+  font-size: 0.84rem;
+}
+#toolsScreen #clearLocalData {
+  grid-column: 1 / -1;
+}
+#toolsScreen .muted {
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+#toolsScreen .field {
+  gap: 4px;
+}
+#toolsScreen input {
+  min-height: 40px;
+  padding: 8px 10px;
+}
+#toolsScreen #saveDiscogsToken {
+  min-height: 40px;
+  margin-top: 6px;
+  padding: 7px 10px;
+  font-size: 0.86rem;
+}
 .filter-grid, .form-grid, .button-grid {
   display: grid;
   gap: 10px;
