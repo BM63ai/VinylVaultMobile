@@ -48,6 +48,8 @@ const creditLabels = {
 const storeKey = "vinyl-vault-clz-records-v1";
 const dirtyKey = "vinyl-vault-database-dirty-v1";
 const discogsTokenKey = "vinyl-vault-discogs-token-v1";
+const dbName = "vinyl-vault-mobile-db";
+const dbStoreName = "keyval";
 const blankCover = "Pics/Blank.png";
 
 const $ = (selector) => document.querySelector(selector);
@@ -67,6 +69,7 @@ const state = {
   coverArchiveFiles: new Map(),
   coverFileUrls: [],
   discogsResults: [],
+  discogsToken: "",
   activeScreen: "collectionScreen"
 };
 
@@ -486,27 +489,127 @@ function normalizeImportedRecord(record = {}) {
   return normalized;
 }
 
-function saveLocal(markDirty = true, message = "") {
+let dbPromise = null;
+
+function openVaultDb() {
+  if (!("indexedDB" in window)) return Promise.reject(new Error("IndexedDB is not available."));
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    const request = indexedDB.open(dbName, 1);
+    request.addEventListener("upgradeneeded", () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(dbStoreName)) db.createObjectStore(dbStoreName);
+    });
+    request.addEventListener("success", () => resolve(request.result));
+    request.addEventListener("error", () => reject(request.error || new Error("IndexedDB failed to open.")));
+    request.addEventListener("blocked", () => reject(new Error("IndexedDB is blocked by another app window.")));
+  }).catch((error) => {
+    dbPromise = null;
+    throw error;
+  });
+  return dbPromise;
+}
+
+async function idbRequest(mode, action) {
+  const db = await openVaultDb();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(dbStoreName, mode);
+    const store = transaction.objectStore(dbStoreName);
+    const request = action(store);
+    request.addEventListener("success", () => resolve(request.result));
+    request.addEventListener("error", () => reject(request.error || transaction.error));
+    transaction.addEventListener("error", () => reject(transaction.error));
+  });
+}
+
+function idbGet(key) {
+  return idbRequest("readonly", (store) => store.get(key));
+}
+
+function idbSet(key, value) {
+  return idbRequest("readwrite", (store) => store.put(value, key));
+}
+
+function idbDelete(key) {
+  return idbRequest("readwrite", (store) => store.delete(key));
+}
+
+async function storedValue(key, fallback = "") {
   try {
-    localStorage.setItem(storeKey, JSON.stringify(state.records));
-    if (markDirty) localStorage.setItem(dirtyKey, "true");
-    if (message) $("#dataStatus").textContent = message;
-    return true;
-  } catch (error) {
-    const sessionNote = markDirty
-      ? "Session only. Save Database or ZIP Backup after changes."
-      : "Records are loaded for this session only.";
-    $("#dataStatus").textContent = `${message || "Database loaded."} Storage full: ${sessionNote}`;
-    return false;
+    const value = await idbGet(key);
+    if (value !== undefined && value !== null) return value;
+  } catch {}
+  try {
+    return localStorage.getItem(key) || fallback;
+  } catch {
+    return fallback;
   }
 }
 
-function loadLocal() {
+async function storeValue(key, value) {
+  try {
+    await idbSet(key, value);
+  } catch {
+    localStorage.setItem(key, typeof value === "string" ? value : JSON.stringify(value));
+  }
+}
+
+async function removeStoredValue(key) {
+  try {
+    await idbDelete(key);
+  } catch {}
+  try {
+    localStorage.removeItem(key);
+  } catch {}
+}
+
+function loadLocalStorageRecords() {
   try {
     const saved = JSON.parse(localStorage.getItem(storeKey) || "[]");
     return Array.isArray(saved) ? saved.map(normalizeImportedRecord) : [];
   } catch {
     return [];
+  }
+}
+
+async function saveLocal(markDirty = true, message = "") {
+  try {
+    await idbSet(storeKey, state.records);
+    if (markDirty) await idbSet(dirtyKey, true);
+    if (message) $("#dataStatus").textContent = message;
+    return true;
+  } catch (error) {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(state.records));
+      if (markDirty) localStorage.setItem(dirtyKey, "true");
+      if (message) $("#dataStatus").textContent = `${message} IndexedDB unavailable; using browser fallback.`;
+      return true;
+    } catch {
+      const sessionNote = markDirty
+        ? "Session only. Save Database or ZIP Backup after changes."
+        : "Records are loaded for this session only.";
+      $("#dataStatus").textContent = `${message || "Database loaded."} Storage full: ${sessionNote}`;
+      return false;
+    }
+  }
+}
+
+async function loadLocal() {
+  try {
+    const saved = await idbGet(storeKey);
+    if (Array.isArray(saved)) return saved.map(normalizeImportedRecord);
+    if (typeof saved === "string") {
+      const parsed = JSON.parse(saved || "[]");
+      if (Array.isArray(parsed)) return parsed.map(normalizeImportedRecord);
+    }
+    const legacy = loadLocalStorageRecords();
+    if (legacy.length) {
+      await idbSet(storeKey, legacy);
+      if (localStorage.getItem(dirtyKey) === "true") await idbSet(dirtyKey, true);
+    }
+    return legacy;
+  } catch {
+    return loadLocalStorageRecords();
   }
 }
 
@@ -742,7 +845,7 @@ function closeDropdownManager() {
   $("#dropdownModal").hidden = true;
 }
 
-function removeManagedDropdownValue() {
+async function removeManagedDropdownValue() {
   const field = $("#dropdownManageField").value;
   const value = $("#dropdownManageValue").value;
   if (!field || !value) return;
@@ -754,7 +857,7 @@ function removeManagedDropdownValue() {
   if (!confirm(`Remove "${value}" from ${matches.length} record${matches.length === 1 ? "" : "s"}?`)) return;
   matches.forEach((record) => { record[field] = ""; });
   if (fields[field]?.value && fields[field].value.toLowerCase() === value.toLowerCase()) fields[field].value = "";
-  saveLocal(true, "Dropdown value removed. Save Database to write the JSON file.");
+  await saveLocal(true, "Dropdown value removed. Save Database to write the JSON file.");
   renderAll();
   renderDropdownManager();
 }
@@ -797,7 +900,7 @@ function discogsApiUrl(path, params = {}) {
   Object.entries(params).forEach(([key, value]) => {
     if (value !== "" && value !== null && value !== undefined) url.searchParams.set(key, value);
   });
-  const token = ($("#discogsToken")?.value || localStorage.getItem(discogsTokenKey) || "").trim();
+  const token = ($("#discogsToken")?.value || state.discogsToken || "").trim();
   if (token) url.searchParams.set("token", token);
   return url.toString();
 }
@@ -1994,7 +2097,7 @@ async function saveZipBackup() {
     $("#dataStatus").textContent = "Creating ZIP backup...";
     const { blob, coverCount } = await buildZipBackupBlob();
     downloadBlob(blob, "Vinyl_Vault_Backup.zip");
-    localStorage.removeItem(dirtyKey);
+    await removeStoredValue(dirtyKey);
     $("#dataStatus").textContent = `ZIP ready: ${state.records.length} records, ${coverCount} covers. Tap X after saving.`;
   } catch (error) {
     $("#dataStatus").textContent = `ZIP backup failed: ${error.message}`;
@@ -2014,7 +2117,7 @@ async function loadZipBackupFile(file) {
     const fileName = entry.name.split("/").pop() || "cover.jpg";
     addCoverFileToIndex(new File([entry.blob], fileName, { type: mimeForPath(entry.name) }), entry.name);
   });
-  importPayload(payload, `ZIP loaded: ${coverEntries.length} covers.`);
+  await importPayload(payload, `ZIP loaded: ${coverEntries.length} covers.`);
 }
 
 function openLightbox(src) {
@@ -2073,16 +2176,16 @@ async function saveForm(event) {
   }
   const message = coverSaveMessage(record);
   clearPendingCover();
-  saveLocal(true, message);
+  await saveLocal(true, message);
   renderAll();
   openDetail(record.id);
 }
 
-function importPayload(payload, message) {
+async function importPayload(payload, message) {
   const incoming = Array.isArray(payload) ? payload : payload.records;
   if (!Array.isArray(incoming)) throw new Error("No records array found.");
   state.records = incoming.map(normalizeImportedRecord);
-  saveLocal(true, message || `Imported ${state.records.length} records.`);
+  await saveLocal(true, message || `Imported ${state.records.length} records.`);
   renderAll();
   showScreen("collectionScreen");
 }
@@ -2150,14 +2253,14 @@ function setupEvents() {
     updateCoverPreview();
   });
   $("#saveCoverImage").addEventListener("click", saveCurrentCoverImage);
-  $("#deleteRecord").addEventListener("click", () => {
+  $("#deleteRecord").addEventListener("click", async () => {
     const id = fields.recordId.value;
     if (!id) return;
     const record = state.records.find((item) => item.id === id);
     if (!confirm(`Delete ${record?.artist || ""} - ${record?.title || "this release"}?`)) return;
     state.records = state.records.filter((item) => item.id !== id);
     state.selectedId = "";
-    saveLocal(true, "Release deleted locally. Use Save Database or Save ZIP Backup to write a backup file.");
+    await saveLocal(true, "Release deleted locally. Use Save Database or Save ZIP Backup to write a backup file.");
     renderAll();
     showScreen("collectionScreen");
   });
@@ -2165,9 +2268,9 @@ function setupEvents() {
     const [file] = $("#importInput").files;
     if (!file) return;
     const reader = new FileReader();
-    reader.addEventListener("load", () => {
+    reader.addEventListener("load", async () => {
       try {
-        importPayload(JSON.parse(reader.result), `Imported ${file.name}.`);
+        await importPayload(JSON.parse(reader.result), `Imported ${file.name}.`);
       } catch (error) {
         $("#dataStatus").textContent = `Import failed: ${error.message}`;
       } finally {
@@ -2205,14 +2308,14 @@ function setupEvents() {
   $("#saveDatabase").addEventListener("click", async () => {
     if (!window.vinylVault?.saveDatabase) {
       downloadJson(buildDatabasePayload(), "Vinyl_Vault_database.json");
-      localStorage.removeItem(dirtyKey);
+      await removeStoredValue(dirtyKey);
       $("#dataStatus").textContent = "Database ready. Tap X after saving.";
       return;
     }
     if (!confirm("Overwrite your Vinyl Vault database file?")) return;
     try {
       await window.vinylVault.saveDatabase(buildDatabasePayload());
-      localStorage.removeItem(dirtyKey);
+      await removeStoredValue(dirtyKey);
       $("#dataStatus").textContent = "Database saved.";
     } catch (error) {
       $("#dataStatus").textContent = `Save failed: ${error.message}`;
@@ -2220,18 +2323,19 @@ function setupEvents() {
   });
   if ($("#saveZipBackup")) $("#saveZipBackup").addEventListener("click", saveZipBackup);
   $("#resetDropdowns").addEventListener("click", () => { refreshOptions(); $("#dataStatus").textContent = "Dropdowns rebuilt from current records."; });
-  $("#clearLocalData").addEventListener("click", () => {
+  $("#clearLocalData").addEventListener("click", async () => {
     if (!confirm("Clear all local mobile data? Save Database first if you need a backup.")) return;
-    localStorage.removeItem(storeKey);
-    localStorage.removeItem(dirtyKey);
+    await removeStoredValue(storeKey);
+    await removeStoredValue(dirtyKey);
     state.records = [];
     renderAll();
     $("#dataStatus").textContent = "Local mobile data cleared.";
   });
-  $("#saveDiscogsToken").addEventListener("click", () => {
+  $("#saveDiscogsToken").addEventListener("click", async () => {
     const token = $("#discogsToken").value.trim();
-    if (token) localStorage.setItem(discogsTokenKey, token);
-    else localStorage.removeItem(discogsTokenKey);
+    state.discogsToken = token;
+    if (token) await storeValue(discogsTokenKey, token);
+    else await removeStoredValue(discogsTokenKey);
     $("#dataStatus").textContent = token ? "Discogs token saved locally." : "Discogs token cleared.";
   });
   $("#discogsModalClose").addEventListener("click", closeDiscogsModal);
@@ -2252,18 +2356,22 @@ function setupEvents() {
 
 async function init() {
   setupEvents();
-  $("#discogsToken").value = localStorage.getItem(discogsTokenKey) || "";
-  state.records = loadLocal();
+  state.discogsToken = stringValue(await storedValue(discogsTokenKey, ""));
+  $("#discogsToken").value = state.discogsToken;
+  state.records = await loadLocal();
   if (!state.records.length) {
     try {
       const records = await loadDatabaseFromDesktopOrFetch();
       state.records = records.map(normalizeImportedRecord);
-      saveLocal(false, "Loaded local Vinyl Vault database.");
+      await saveLocal(false, "Loaded local Vinyl Vault database.");
     } catch {
       $("#dataStatus").textContent = "No data loaded. Load Database or ZIP Backup.";
     }
-  } else if (localStorage.getItem(dirtyKey) === "true") {
-    $("#dataStatus").textContent = "Unsaved local mobile changes loaded. Save the database or ZIP backup when ready.";
+  } else {
+    const isDirty = await storedValue(dirtyKey, false);
+    if (isDirty === true || isDirty === "true") {
+      $("#dataStatus").textContent = "Unsaved local mobile changes loaded. Save the database or ZIP backup when ready.";
+    }
   }
   renderAll();
 }
