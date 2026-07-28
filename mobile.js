@@ -48,6 +48,7 @@ const creditLabels = {
 const storeKey = "vinyl-vault-clz-records-v1";
 const dirtyKey = "vinyl-vault-database-dirty-v1";
 const discogsTokenKey = "vinyl-vault-discogs-token-v1";
+const coverStoreKey = "vinyl-vault-cover-files-v1";
 const dbName = "vinyl-vault-mobile-db";
 const dbStoreName = "keyval";
 const blankCover = "Pics/Blank.png";
@@ -688,6 +689,39 @@ function clearCoverFileIndex() {
   state.coverArchiveFiles.clear();
 }
 
+async function saveCoverIndexToStorage(message = "") {
+  try {
+    const covers = [...state.coverArchiveFiles.entries()].map(([path, file]) => ({
+      path,
+      name: file.name || path.split("/").pop() || "cover.jpg",
+      type: file.type || mimeForPath(path),
+      blob: file
+    }));
+    await idbSet(coverStoreKey, covers);
+    if (message) $("#dataStatus").textContent = message;
+    return true;
+  } catch (error) {
+    if (message) $("#dataStatus").textContent = `${message} Covers are loaded for this session only.`;
+    return false;
+  }
+}
+
+async function loadCoverIndexFromStorage() {
+  try {
+    const covers = await idbGet(coverStoreKey);
+    if (!Array.isArray(covers) || !covers.length) return 0;
+    clearCoverFileIndex();
+    covers.forEach((entry) => {
+      if (!entry?.blob || !entry?.path) return;
+      const file = new File([entry.blob], entry.name || entry.path.split("/").pop() || "cover.jpg", { type: entry.type || mimeForPath(entry.path) });
+      addCoverFileToIndex(file, entry.path);
+    });
+    return state.coverArchiveFiles.size;
+  } catch {
+    return 0;
+  }
+}
+
 function localCoverSrc(src) {
   for (const key of coverLookupKeys(src)) {
     const match = state.coverFiles.get(key);
@@ -714,7 +748,7 @@ async function chooseCoverFolder() {
       clearCoverFileIndex();
       state.coverDirectoryHandle = directoryHandle;
       await indexCoverDirectoryHandle(directoryHandle);
-      $("#dataStatus").textContent = `Loaded ${state.coverFiles.size} cover references from ${directoryHandle.name}.`;
+      await saveCoverIndexToStorage(`Loaded ${state.coverFiles.size} cover references from ${directoryHandle.name}.`);
       renderAll();
       return;
     } catch (error) {
@@ -725,14 +759,16 @@ async function chooseCoverFolder() {
   $("#coverFolderInput").click();
 }
 
-function loadCoverFilesFromInput(files = []) {
+async function loadCoverFilesFromInput(files = []) {
   const imageFiles = [...files].filter((file) => /^image\//i.test(file.type || ""));
   clearCoverFileIndex();
   state.coverDirectoryHandle = null;
   imageFiles.forEach((file) => addCoverFileToIndex(file, file.webkitRelativePath || file.name));
-  $("#dataStatus").textContent = imageFiles.length
-    ? `Loaded ${imageFiles.length} local cover images for this session.`
-    : "No image files were selected.";
+  if (imageFiles.length) {
+    await saveCoverIndexToStorage(`Loaded ${imageFiles.length} local cover images.`);
+  } else {
+    $("#dataStatus").textContent = "No image files were selected.";
+  }
   renderAll();
 }
 
@@ -1660,6 +1696,7 @@ async function saveCoverFileToLocalFolder(record, file) {
   await writable.write(file);
   await writable.close();
   addCoverFileToIndex(file, `${folderName}/${fileName}`);
+  await saveCoverIndexToStorage();
   return `Covers/${folderName}/${fileName}`;
 }
 
@@ -2117,6 +2154,7 @@ async function loadZipBackupFile(file) {
     const fileName = entry.name.split("/").pop() || "cover.jpg";
     addCoverFileToIndex(new File([entry.blob], fileName, { type: mimeForPath(entry.name) }), entry.name);
   });
+  await saveCoverIndexToStorage();
   await importPayload(payload, `ZIP loaded: ${coverEntries.length} covers.`);
 }
 
@@ -2301,8 +2339,8 @@ function setupEvents() {
     $("#loadZipBackup").addEventListener("click", () => $("#zipImportInput").click());
   }
   $("#loadCovers").addEventListener("click", chooseCoverFolder);
-  $("#coverFolderInput").addEventListener("change", () => {
-    loadCoverFilesFromInput($("#coverFolderInput").files || []);
+  $("#coverFolderInput").addEventListener("change", async () => {
+    await loadCoverFilesFromInput($("#coverFolderInput").files || []);
     $("#coverFolderInput").value = "";
   });
   $("#saveDatabase").addEventListener("click", async () => {
@@ -2327,6 +2365,8 @@ function setupEvents() {
     if (!confirm("Clear all local mobile data? Save Database first if you need a backup.")) return;
     await removeStoredValue(storeKey);
     await removeStoredValue(dirtyKey);
+    await removeStoredValue(coverStoreKey);
+    clearCoverFileIndex();
     state.records = [];
     renderAll();
     $("#dataStatus").textContent = "Local mobile data cleared.";
@@ -2358,6 +2398,7 @@ async function init() {
   setupEvents();
   state.discogsToken = stringValue(await storedValue(discogsTokenKey, ""));
   $("#discogsToken").value = state.discogsToken;
+  const storedCoverCount = await loadCoverIndexFromStorage();
   state.records = await loadLocal();
   if (!state.records.length) {
     try {
@@ -2371,6 +2412,8 @@ async function init() {
     const isDirty = await storedValue(dirtyKey, false);
     if (isDirty === true || isDirty === "true") {
       $("#dataStatus").textContent = "Unsaved local mobile changes loaded. Save the database or ZIP backup when ready.";
+    } else if (storedCoverCount) {
+      $("#dataStatus").textContent = `Loaded ${storedCoverCount} stored covers.`;
     }
   }
   renderAll();
