@@ -1462,10 +1462,21 @@ function factRows(record) {
     ["Matrix No.", record.matrixNumber],
     ["Vinyl Colour", record.vinylColour],
     ["Limited Edition", record.limitedEdition || "No"],
-    ["Limited No.", record.limitedNumber || record.limitedTotal ? `${formatLimitedNumber(record.limitedNumber) || "?"} of ${formatLimitedNumber(record.limitedTotal) || "?"}` : ""],
+    ["Limited No.", record.limitedNumber || record.limitedTotal ? `${formatLimitedNumber(record.limitedNumber) || "?"} of ${formatLimitedNumber(record.limitedTotal) || "?"}` : ""]
+  ];
+}
+
+function releaseInfoRows(record) {
+  return [
     ["Notes", record.notes],
     ["Release Info", record.releaseInfo]
   ];
+}
+
+function renderReadonlyReleaseInfo(record) {
+  const rows = releaseInfoRows(record).filter(([, value]) => value !== "");
+  if (!rows.length) return "";
+  return `<dl class="fact-list">${rows.map(([name, value]) => `<div class="fact"><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value || "-")}</dd></div>`).join("")}</dl>`;
 }
 
 function openDetail(id) {
@@ -1483,6 +1494,7 @@ function openDetail(id) {
     </div>
     <dl class="fact-list">${factRows(record).filter(([, value]) => value !== "").map(([name, value]) => `<div class="fact"><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value || "-")}</dd></div>`).join("")}</dl>
     ${renderReadonlyTracks(record)}
+    ${renderReadonlyReleaseInfo(record)}
     ${renderReadonlyCredits(record)}
   `;
   $(".detail-cover").addEventListener("click", () => openLightbox(record.cover));
