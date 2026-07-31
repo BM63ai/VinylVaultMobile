@@ -1000,7 +1000,7 @@ function discogsResultScore(result = {}, context = {}) {
   });
   if (context.formatKeywords.length && !context.formatKeywords.some((keyword) => text.includes(keyword))) score -= 25;
   if (isUkDiscogsResult(result)) score += 1000;
-  if (result.cover_image || result.thumb) score += 5;
+  if (discogsImageCandidates(result).length) score += 5;
   return score;
 }
 
@@ -1031,6 +1031,25 @@ function discogsResultMeta(result = {}) {
   ].filter(Boolean).join(" / ");
 }
 
+function discogsImageCandidates(item = {}) {
+  return [
+    item.cover_image,
+    item.thumb,
+    item.uri150,
+    item.images?.[0]?.uri150,
+    item.images?.[0]?.uri
+  ].map(stringValue).filter(Boolean);
+}
+
+function discogsImageSrc(item = {}) {
+  return discogsImageCandidates(item)[0] || blankCover;
+}
+
+function discogsImageFallback(item = {}) {
+  const candidates = discogsImageCandidates(item);
+  return candidates.find((src) => src !== candidates[0]) || blankCover;
+}
+
 function openDiscogsModal(message = "Searching Discogs...") {
   $("#discogsResults").innerHTML = `<div class="discogs-empty">${escapeHtml(message)}</div>`;
   $("#discogsModal").hidden = false;
@@ -1045,7 +1064,7 @@ function renderDiscogsResults(results = []) {
   $("#discogsResults").innerHTML = results.length
     ? results.map((result, index) => `
       <button class="discogs-result" type="button" data-discogs-index="${index}">
-        <img src="${escapeHtml(result.thumb || result.cover_image || blankCover)}" alt="" onerror="this.onerror=null;this.src='${blankCover}';">
+        <img src="${escapeHtml(discogsImageSrc(result))}" data-fallback-src="${escapeHtml(discogsImageFallback(result))}" alt="" onerror="const fallback=this.dataset.fallbackSrc||'${blankCover}';this.onerror=null;this.src=this.src===fallback?'${blankCover}':fallback;">
         <span class="discogs-result-copy">
           <strong>${escapeHtml(result.title || "Untitled release")}</strong>
           <span class="discogs-result-meta">${escapeHtml(discogsResultMeta(result) || "No details")}</span>
@@ -1107,8 +1126,8 @@ function applyDiscogsReleaseToForm(result = {}, release = {}) {
   fields.barCode.value = (release.identifiers || []).find((item) => /barcode/i.test(item.type || ""))?.value || fields.barCode.value;
   fields.matrixNumber.value = (release.identifiers || []).find((item) => /matrix|runout/i.test(item.type || ""))?.value || fields.matrixNumber.value;
   fields.releaseInfo.value = release.notes || fields.releaseInfo.value;
-  const remoteCover = release.images?.[0]?.uri || result.cover_image || "";
-  if (remoteCover) {
+  const remoteCover = discogsImageSrc(release) !== blankCover ? discogsImageSrc(release) : discogsImageSrc(result);
+  if (remoteCover && remoteCover !== blankCover) {
     state.pendingRemoteCoverUrl = remoteCover;
     fields.cover.value = remoteCover;
   }
