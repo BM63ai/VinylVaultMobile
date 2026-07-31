@@ -70,6 +70,7 @@ const state = {
   coverArchiveFiles: new Map(),
   coverFileUrls: [],
   discogsResults: [],
+  discogsImageLoadId: 0,
   discogsToken: "",
   activeScreen: "collectionScreen"
 };
@@ -1061,10 +1062,12 @@ function closeDiscogsModal() {
 
 function renderDiscogsResults(results = []) {
   state.discogsResults = results;
+  state.discogsImageLoadId += 1;
+  const imageLoadId = state.discogsImageLoadId;
   $("#discogsResults").innerHTML = results.length
     ? results.map((result, index) => `
       <button class="discogs-result" type="button" data-discogs-index="${index}">
-        <img src="${escapeHtml(discogsImageSrc(result))}" data-fallback-src="${escapeHtml(discogsImageFallback(result))}" alt="" onerror="const fallback=this.dataset.fallbackSrc||'${blankCover}';this.onerror=null;this.src=this.src===fallback?'${blankCover}':fallback;">
+        <img src="${escapeHtml(discogsImageSrc(result))}" data-discogs-image-index="${index}" data-fallback-src="${escapeHtml(discogsImageFallback(result))}" alt="" onerror="const fallback=this.dataset.fallbackSrc||'${blankCover}';this.onerror=null;this.src=this.src===fallback?'${blankCover}':fallback;">
         <span class="discogs-result-copy">
           <strong>${escapeHtml(result.title || "Untitled release")}</strong>
           <span class="discogs-result-meta">${escapeHtml(discogsResultMeta(result) || "No details")}</span>
@@ -1075,6 +1078,29 @@ function renderDiscogsResults(results = []) {
   $$("#discogsResults [data-discogs-index]").forEach((button) => {
     button.addEventListener("click", () => applyDiscogsResult(Number(button.dataset.discogsIndex)));
   });
+  hydrateDiscogsResultImages(results, imageLoadId);
+}
+
+async function hydrateDiscogsResultImages(results = [], imageLoadId = 0) {
+  const targets = results
+    .map((result, index) => ({ result, index }))
+    .filter(({ result }) => result.id)
+    .slice(0, 16);
+  for (const { result, index } of targets) {
+    if (state.discogsImageLoadId !== imageLoadId || $("#discogsModal").hidden) return;
+    try {
+      const response = await fetch(discogsApiUrl(`releases/${result.id}`));
+      if (!response.ok) continue;
+      const release = await response.json();
+      const imageSrc = discogsImageSrc(release);
+      if (!imageSrc || imageSrc === blankCover) continue;
+      result.cover_image = imageSrc;
+      const image = $(`#discogsResults [data-discogs-image-index="${index}"]`);
+      if (image) image.src = imageSrc;
+    } catch {
+      // Search results remain usable even when Discogs has no image for a release.
+    }
+  }
 }
 
 function discogsTitleParts(title = "") {
