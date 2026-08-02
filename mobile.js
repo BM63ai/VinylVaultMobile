@@ -72,7 +72,8 @@ const state = {
   discogsResults: [],
   discogsImageLoadId: 0,
   discogsToken: "",
-  activeScreen: "collectionScreen"
+  activeScreen: "collectionScreen",
+  collectionScrollTop: 0
 };
 
 const fields = {
@@ -1527,6 +1528,9 @@ function renderReadonlyReleaseInfo(record) {
 function openDetail(id) {
   const record = state.records.find((item) => item.id === id);
   if (!record) return;
+  if (state.activeScreen === "collectionScreen") {
+    state.collectionScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+  }
   state.selectedId = id;
   $("#detailContent").innerHTML = `
     <div class="detail-hero">
@@ -1562,12 +1566,16 @@ function renderReadonlyCredits(record) {
   return `<section class="credits-readonly"><h3>Release Credits</h3>${rows.map((key) => `<div class="credit-line"><strong>${escapeHtml(creditLabels[key])}</strong><br>${escapeHtml(credits[key].join(", "))}</div>`).join("")}</section>`;
 }
 
-function showScreen(screenId) {
+function showScreen(screenId, options = {}) {
   state.activeScreen = screenId;
   document.body.dataset.screen = screenId;
   $$(".screen").forEach((screen) => { screen.hidden = screen.id !== screenId; });
   $("#screenKicker").textContent = screenId === "toolsScreen" ? "Tools" : screenId === "formScreen" ? "Add / Edit" : "Collection";
-  window.scrollTo({ top: 0, behavior: "instant" });
+  window.scrollTo({ top: options.scrollTop || 0, behavior: "instant" });
+}
+
+function backToCollection() {
+  showScreen("collectionScreen", { scrollTop: state.collectionScrollTop });
 }
 
 function readTrackEditor() {
@@ -2302,8 +2310,14 @@ function setupEvents() {
   $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);
   $("#manageDropdowns").addEventListener("click", openDropdownManager);
   $("#recordForm").addEventListener("submit", saveForm);
-  $("#cancelEdit").addEventListener("click", () => showScreen(state.selectedId ? "detailScreen" : "collectionScreen"));
-  $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => showScreen(button.dataset.backTo + "Screen")));
+  $("#cancelEdit").addEventListener("click", () => state.selectedId ? showScreen("detailScreen") : showScreen("collectionScreen"));
+  $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => {
+    if (button.dataset.backTo === "collection" && state.activeScreen === "detailScreen") {
+      backToCollection();
+      return;
+    }
+    showScreen(button.dataset.backTo + "Screen");
+  }));
   ["searchInput", "formatFilter", "countryFilter", "artistFilter", "labelFilter", "sortSelect"].forEach((id) => $(`#${id}`).addEventListener("input", () => {
     state.visibleLimit = 120;
     renderCards();
