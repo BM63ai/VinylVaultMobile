@@ -73,7 +73,10 @@ const state = {
   discogsImageLoadId: 0,
   discogsToken: "",
   activeScreen: "collectionScreen",
-  collectionScrollTop: 0
+  collectionScrollTop: 0,
+  barcodeScanActive: false,
+  barcodeScanBuffer: "",
+  barcodeScanTimer: null
 };
 
 const fields = {
@@ -1700,6 +1703,63 @@ function updateCoverPreview() {
   $("#formCoverPreview").innerHTML = coverImage(state.pendingCoverUrl || state.pendingRemoteCoverUrl || fields.cover.value);
 }
 
+function finishBarcodeScan(value) {
+  const barcode = stringValue(value).replace(/\D/g, "");
+  state.barcodeScanBuffer = "";
+  clearTimeout(state.barcodeScanTimer);
+  state.barcodeScanTimer = null;
+  state.barcodeScanActive = false;
+  const scanButton = $("#scanBarcode");
+  if (scanButton) scanButton.textContent = "Scan Barcode";
+  if (!barcode) return;
+  fields.barCode.value = barcode;
+  fields.barCode.dispatchEvent(new Event("input", { bubbles: true }));
+  fields.barCode.dispatchEvent(new Event("change", { bubbles: true }));
+  $("#dataStatus").textContent = `Barcode scanned: ${barcode}`;
+}
+
+function cancelBarcodeScan() {
+  state.barcodeScanBuffer = "";
+  clearTimeout(state.barcodeScanTimer);
+  state.barcodeScanTimer = null;
+  state.barcodeScanActive = false;
+  const scanButton = $("#scanBarcode");
+  if (scanButton) scanButton.textContent = "Scan Barcode";
+}
+
+function startBarcodeScan() {
+  state.barcodeScanActive = true;
+  state.barcodeScanBuffer = "";
+  clearTimeout(state.barcodeScanTimer);
+  state.barcodeScanTimer = null;
+  fields.barCode.value = "";
+  fields.barCode.focus();
+  fields.barCode.select();
+  const scanButton = $("#scanBarcode");
+  if (scanButton) scanButton.textContent = "Waiting...";
+  $("#dataStatus").textContent = "Scan the barcode now.";
+}
+
+function handleBarcodeScannerKey(event) {
+  if (!state.barcodeScanActive || state.activeScreen !== "formScreen") return;
+  if (event.key === "Escape") {
+    event.preventDefault();
+    cancelBarcodeScan();
+    $("#dataStatus").textContent = "Barcode scan cancelled.";
+    return;
+  }
+  if (event.key === "Enter" || event.key === "Tab") {
+    event.preventDefault();
+    finishBarcodeScan(state.barcodeScanBuffer || fields.barCode.value);
+    return;
+  }
+  if (/^\d$/.test(event.key)) {
+    state.barcodeScanBuffer += event.key;
+    clearTimeout(state.barcodeScanTimer);
+    state.barcodeScanTimer = setTimeout(() => finishBarcodeScan(state.barcodeScanBuffer || fields.barCode.value), 450);
+  }
+}
+
 function readFormRecord() {
   const existing = state.records.find((record) => record.id === fields.recordId.value) || {};
   const listing = readTrackEditor();
@@ -2231,6 +2291,7 @@ function openLightbox(src) {
 }
 
 function newRecord() {
+  cancelBarcodeScan();
   clearPendingCover();
   if (!state.activeFormat) state.activeFormat = "Albums";
   setForm({
@@ -2249,6 +2310,7 @@ function newRecord() {
 function editRecord(id) {
   const record = state.records.find((item) => item.id === id);
   if (!record) return;
+  cancelBarcodeScan();
   clearPendingCover();
   setForm(record);
   showScreen("formScreen");
@@ -2309,6 +2371,8 @@ function setupEvents() {
   $("#toolsTop").addEventListener("click", () => showScreen("toolsScreen"));
   $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);
   $("#manageDropdowns").addEventListener("click", openDropdownManager);
+  $("#scanBarcode").addEventListener("click", startBarcodeScan);
+  fields.barCode.addEventListener("keydown", handleBarcodeScannerKey);
   $("#recordForm").addEventListener("submit", saveForm);
   $("#cancelEdit").addEventListener("click", () => state.selectedId ? showScreen("detailScreen") : showScreen("collectionScreen"));
   $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => {

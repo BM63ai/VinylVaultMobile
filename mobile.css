@@ -282,6 +282,22 @@ body[data-screen="formScreen"] .mobile-app {
   gap: 6px;
 }
 .field.wide, .filter-grid .wide, .form-grid .wide { grid-column: 1 / -1; }
+.barcode-field {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.barcode-field span {
+  grid-column: 1 / -1;
+}
+.barcode-field input {
+  grid-column: 1 / 2;
+}
+.barcode-field button {
+  grid-column: 2 / 3;
+  min-width: 112px;
+  padding: 0 10px;
+  color: var(--gold-soft);
+  font-weight: 700;
+}
 .inline-input {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 44px;
