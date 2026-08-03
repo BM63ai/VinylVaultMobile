@@ -53,6 +53,10 @@ input, select, textarea {
 textarea { resize: vertical; line-height: 1.45; }
 h1, h2, h3, p { margin: 0; }
 
+.orientation-warning {
+  display: none;
+}
+
 .mobile-app {
   width: min(100%, var(--app-width));
   min-height: 100dvh;
@@ -693,129 +697,45 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 }
 
 @media (orientation: landscape) and (max-height: 560px) {
-  :root {
-    --app-width: 430px;
-    --format-nav-height: 236px;
+  body {
+    min-height: 100dvh;
+    overflow: hidden;
+    background: #101214;
   }
 
   .mobile-app {
-    width: min(100%, var(--app-width));
-    margin: 0 auto;
-    padding-bottom: calc(var(--format-nav-height) + env(safe-area-inset-bottom));
+    display: none;
   }
 
-  .app-header {
-    grid-template-columns: 54px minmax(0, 1fr) auto;
-    gap: 12px;
-    padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
+  .orientation-warning {
+    min-height: 100dvh;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: #101214;
   }
 
-  .app-logo {
-    width: 54px;
-    height: 54px;
+  .orientation-warning > div {
+    width: min(100%, 360px);
+    padding: 20px 24px;
+    border: 1px solid #333a45;
+    border-radius: 8px;
+    background: #171b20;
+    box-shadow: 0 20px 46px rgba(0, 0, 0, 0.28);
+    text-align: center;
   }
 
-  .app-header h1 {
-    font-size: 1.32rem;
+  .orientation-warning h1 {
+    margin-bottom: 12px;
+    font-size: 1.2rem;
+    line-height: 1.15;
   }
 
-  .header-actions .icon-action {
-    width: 44px;
-    min-width: 44px;
-  }
-
-  .text-action {
-    min-width: 76px;
-    font-size: 0.74rem;
-  }
-
-  .app-main {
-    width: 100%;
-    padding: 14px 12px 24px;
-  }
-
-  #collectionResultsHeader {
-    margin-top: 16px;
-  }
-
-  .stats-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .tool-panel {
-    padding: 14px;
-    margin-bottom: 14px;
-  }
-
-  .filter-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .record-list {
-    gap: 10px;
-  }
-
-  .card-main {
-    grid-template-columns: 76px minmax(0, 1fr);
-  }
-
-  .record-card {
-    padding: 10px;
-  }
-
-  .record-copy h3 {
+  .orientation-warning p {
+    color: var(--muted);
     font-size: 1rem;
-  }
-
-  .record-copy p,
-  .record-meta {
-    font-size: 0.9rem;
-  }
-
-  .format-nav {
-    position: fixed;
-    left: 50%;
-    bottom: 0;
-    width: min(100%, var(--app-width));
-    max-width: none;
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-  }
-
-  .format-tabs {
-    max-width: none;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 7px;
-  }
-
-  .format-tabs button {
-    min-height: 48px;
-    padding: 6px 8px;
-  }
-
-  .format-tabs button span {
-    overflow-wrap: anywhere;
-    line-height: 1.12;
-  }
-
-  .format-tabs button small {
-    font-size: 0.74rem;
-  }
-
-  .form-grid,
-  .button-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .detail-view,
-  .record-form,
-  #toolsScreen {
-    max-width: none;
-  }
-
-  .discogs-dialog {
-    width: min(100%, var(--app-width));
-    max-height: min(82dvh, 760px);
+    font-weight: 700;
+    line-height: 1.3;
   }
 }
 
