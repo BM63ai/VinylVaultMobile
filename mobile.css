@@ -694,65 +694,57 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
 @media (orientation: landscape) and (max-height: 560px) {
   :root {
-    --app-width: 100vw;
-    --format-nav-height: 116px;
-  }
-
-  body {
-    background: #070a0e;
+    --app-width: 430px;
+    --format-nav-height: 236px;
   }
 
   .mobile-app {
-    width: 100%;
-    margin: 0;
-    padding-bottom: calc(8px + env(safe-area-inset-bottom));
+    width: min(100%, var(--app-width));
+    margin: 0 auto;
+    padding-bottom: calc(var(--format-nav-height) + env(safe-area-inset-bottom));
   }
 
   .app-header {
-    width: 100%;
-    max-width: 980px;
-    margin: 0 auto;
-    grid-template-columns: 48px minmax(0, 1fr) auto;
+    grid-template-columns: 54px minmax(0, 1fr) auto;
     gap: 12px;
-    padding: calc(8px + env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) 10px max(14px, env(safe-area-inset-left));
+    padding: calc(12px + env(safe-area-inset-top)) 14px 12px;
   }
 
   .app-logo {
-    width: 48px;
-    height: 48px;
+    width: 54px;
+    height: 54px;
   }
 
   .app-header h1 {
-    font-size: 1.18rem;
+    font-size: 1.32rem;
   }
 
   .header-actions .icon-action {
-    width: 48px;
-    min-width: 48px;
+    width: 44px;
+    min-width: 44px;
   }
 
   .text-action {
-    min-width: 92px;
-    font-size: 0.78rem;
+    min-width: 76px;
+    font-size: 0.74rem;
   }
 
   .app-main {
     width: 100%;
-    max-width: 980px;
-    padding: 12px max(14px, env(safe-area-inset-right)) 18px max(14px, env(safe-area-inset-left));
+    padding: 14px 12px 24px;
   }
 
   #collectionResultsHeader {
-    margin-top: 12px;
+    margin-top: 16px;
   }
 
   .stats-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .tool-panel {
-    padding: 12px;
-    margin-bottom: 12px;
+    padding: 14px;
+    margin-bottom: 14px;
   }
 
   .filter-grid {
@@ -760,69 +752,70 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   .record-list {
-    gap: 8px;
+    gap: 10px;
   }
 
   .card-main {
-    grid-template-columns: 68px minmax(0, 1fr);
+    grid-template-columns: 76px minmax(0, 1fr);
   }
 
   .record-card {
-    padding: 8px;
+    padding: 10px;
   }
 
   .record-copy h3 {
-    font-size: 0.96rem;
+    font-size: 1rem;
   }
 
   .record-copy p,
   .record-meta {
-    font-size: 0.82rem;
+    font-size: 0.9rem;
   }
 
   .format-nav {
-    position: static;
-    left: auto;
-    bottom: auto;
-    grid-column: 1 / -1;
-    width: 100%;
-    max-width: 980px;
-    margin: 0 auto;
-    padding: 7px max(10px, env(safe-area-inset-left)) calc(7px + env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-right));
-    transform: none;
+    position: fixed;
+    left: 50%;
+    bottom: 0;
+    width: min(100%, var(--app-width));
+    max-width: none;
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
   }
 
   .format-tabs {
-    max-width: 980px;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 8px;
+    max-width: none;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
   }
 
   .format-tabs button {
-    min-height: 47px;
-    padding: 5px 8px;
+    min-height: 48px;
+    padding: 6px 8px;
   }
 
   .format-tabs button span {
-    overflow-wrap: normal;
-    word-break: normal;
-    line-height: 1.08;
+    overflow-wrap: anywhere;
+    line-height: 1.12;
   }
 
   .format-tabs button small {
-    font-size: 0.72rem;
+    font-size: 0.74rem;
+  }
+
+  .form-grid,
+  .button-grid {
+    grid-template-columns: 1fr;
   }
 
   .detail-view,
   .record-form,
   #toolsScreen {
-    max-width: 760px;
-    margin: 0 auto;
+    max-width: none;
   }
 
   .discogs-dialog {
-    max-width: 760px;
-    max-height: min(86dvh, 520px);
+    width: min(100%, var(--app-width));
+    max-height: min(82dvh, 760px);
   }
 }
 
