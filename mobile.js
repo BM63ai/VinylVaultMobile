@@ -1703,7 +1703,7 @@ function updateCoverPreview() {
   $("#formCoverPreview").innerHTML = coverImage(state.pendingCoverUrl || state.pendingRemoteCoverUrl || fields.cover.value);
 }
 
-function finishBarcodeScan(value) {
+async function finishBarcodeScan(value) {
   const barcode = stringValue(value).replace(/\D/g, "");
   state.barcodeScanBuffer = "";
   clearTimeout(state.barcodeScanTimer);
@@ -1715,7 +1715,8 @@ function finishBarcodeScan(value) {
   fields.barCode.value = barcode;
   fields.barCode.dispatchEvent(new Event("input", { bubbles: true }));
   fields.barCode.dispatchEvent(new Event("change", { bubbles: true }));
-  $("#dataStatus").textContent = `Barcode scanned: ${barcode}`;
+  $("#dataStatus").textContent = `Barcode scanned: ${barcode}. Searching Discogs...`;
+  await searchDiscogsFromMobileForm();
 }
 
 function cancelBarcodeScan() {
@@ -1740,7 +1741,7 @@ function startBarcodeScan() {
   $("#dataStatus").textContent = "Scan the barcode now.";
 }
 
-function handleBarcodeScannerKey(event) {
+async function handleBarcodeScannerKey(event) {
   if (!state.barcodeScanActive || state.activeScreen !== "formScreen") return;
   if (event.key === "Escape") {
     event.preventDefault();
@@ -1750,13 +1751,17 @@ function handleBarcodeScannerKey(event) {
   }
   if (event.key === "Enter" || event.key === "Tab") {
     event.preventDefault();
-    finishBarcodeScan(state.barcodeScanBuffer || fields.barCode.value);
+    await finishBarcodeScan(state.barcodeScanBuffer || fields.barCode.value);
     return;
   }
   if (/^\d$/.test(event.key)) {
     state.barcodeScanBuffer += event.key;
     clearTimeout(state.barcodeScanTimer);
-    state.barcodeScanTimer = setTimeout(() => finishBarcodeScan(state.barcodeScanBuffer || fields.barCode.value), 450);
+    state.barcodeScanTimer = setTimeout(() => {
+      finishBarcodeScan(state.barcodeScanBuffer || fields.barCode.value).catch((error) => {
+        $("#dataStatus").textContent = error.message || "Discogs barcode search failed.";
+      });
+    }, 450);
   }
 }
 
