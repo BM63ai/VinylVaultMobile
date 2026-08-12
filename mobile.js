@@ -1394,7 +1394,7 @@ function handleCollectionScroll() {
     showFormatNav();
     return;
   }
-  if (Math.abs(delta) < 8) return;
+  if (Math.abs(delta) < 18) return;
   if (delta > 0) hideFormatNav();
   else showFormatNav();
 }
