@@ -140,7 +140,7 @@ body[data-screen="formScreen"] .mobile-app {
   transform: translateX(-50%);
   background: rgba(7, 10, 14, 0.98);
   border-top: 1px solid rgba(216, 171, 90, 0.22);
-  transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 420ms ease;
+  transition: transform 680ms cubic-bezier(0.22, 1, 0.36, 1), opacity 540ms ease;
   will-change: transform;
 }
 
