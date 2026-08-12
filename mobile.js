@@ -1349,7 +1349,6 @@ function refreshOptions() {
   const labels = scopedRecords.map((record) => record.label).filter(Boolean);
   const countryValues = [...countries, ...scopedRecords.map((record) => record.country).filter(Boolean)];
   const formatValues = [...formatOptions, ...state.records.map((record) => dropdownFormatValue(record.format)).filter(Boolean)];
-  const selectedSubtype = $("#formatFilter").value;
   fillDatalist("#artistOptions", artists);
   fillDatalist("#genreOptions", [...genres, ...state.records.map((record) => record.genre).filter(Boolean)]);
   fillDatalist("#formatOptions", formatValues);
@@ -1359,10 +1358,7 @@ function refreshOptions() {
   fillDatalist("#vinylColourOptions", [...vinylColours, ...state.records.map((record) => record.vinylColour).filter(Boolean)]);
   $$(".combo-field input").forEach(renderComboMenu);
   renderFormatTabs();
-  const subtypeOptions = subtypeOptionsForActiveFormat();
-  $("#formatFilter").innerHTML = optionHtml(subtypeOptions, subtypeOptions.includes(selectedSubtype) ? selectedSubtype : "", "All formats");
   $("#countryFilter").innerHTML = optionHtml(uniqueCleanValues(countryValues).sort(), $("#countryFilter").value, "All countries");
-  $("#artistFilter").innerHTML = optionHtml(uniqueCleanValues(artists).sort((a, b) => sortArtist(a).localeCompare(sortArtist(b))), $("#artistFilter").value, "All artists");
   $("#labelFilter").innerHTML = optionHtml(uniqueCleanValues(labels).sort(), $("#labelFilter").value, "All labels");
 }
 
@@ -1370,7 +1366,6 @@ function setActiveFormat(format) {
   state.activeFormat = format || "Albums";
   state.visibleLimit = 120;
   showFormatNav();
-  $("#formatFilter").value = "";
   refreshOptions();
   renderCards();
   const activeButton = $$("[data-format-tab]").find((button) => button.dataset.formatTab === state.activeFormat);
@@ -1448,17 +1443,11 @@ function compareArtistDate(a, b) {
 
 function filterRecords() {
   const query = $("#searchInput").value.trim().toLowerCase();
-  const subtype = $("#formatFilter").value;
   const country = $("#countryFilter").value;
-  const artist = $("#artistFilter").value;
   const label = $("#labelFilter").value;
-  const selectedFormatTab = subtype ? formatAliases[subtype] || normalizeFormat(subtype) : "";
   state.filtered = state.records.filter((record) => {
-    if (subtype) {
-      if (storedFormatLabel(record.format) !== subtype && tabFormat(record.format) !== selectedFormatTab) return false;
-    } else if (!recordMatchesActiveFormat(record)) return false;
+    if (!recordMatchesActiveFormat(record)) return false;
     if (country && record.country !== country) return false;
-    if (artist && record.artist !== artist) return false;
     if (label && record.label !== label) return false;
     return !query || recordSearchText(record).includes(query);
   }).sort(compareRecords);
@@ -2433,7 +2422,7 @@ function setupEvents() {
     }
     showScreen(button.dataset.backTo + "Screen");
   }));
-  ["searchInput", "formatFilter", "countryFilter", "artistFilter", "labelFilter", "sortSelect"].forEach((id) => $(`#${id}`).addEventListener("input", () => {
+  ["searchInput", "countryFilter", "labelFilter", "sortSelect"].forEach((id) => $(`#${id}`).addEventListener("input", () => {
     state.visibleLimit = 120;
     renderCards();
   }));
@@ -2443,6 +2432,14 @@ function setupEvents() {
     if (!document.hidden) resetFormatNavScrollState();
   });
   $("#clearSearch").addEventListener("click", () => { $("#searchInput").value = ""; state.visibleLimit = 120; renderCards(); });
+  $("#clearFilters").addEventListener("click", () => {
+    $("#searchInput").value = "";
+    $("#countryFilter").value = "";
+    $("#labelFilter").value = "";
+    $("#sortSelect").value = "artist";
+    state.visibleLimit = 120;
+    renderCards();
+  });
   $("#addTrack").addEventListener("click", () => {
     const rows = readTrackEditor();
     rows.push({ type: "track", side: nextTrackSideForCurrentFormat(rows), title: "", duration: "" });

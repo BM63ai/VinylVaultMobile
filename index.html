@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=34">
+    <link rel="stylesheet" href="mobile.css?v=35">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -50,11 +50,10 @@
               </div>
             </label>
             <div class="filter-grid">
-              <label class="field"><span>Formats</span><select id="formatFilter"></select></label>
               <label class="field"><span>Country</span><select id="countryFilter"></select></label>
-              <label class="field"><span>Artist</span><select id="artistFilter"></select></label>
               <label class="field"><span>Label</span><select id="labelFilter"></select></label>
-              <label class="field wide"><span>Sort</span><select id="sortSelect"></select></label>
+              <label class="field"><span>Sort</span><select id="sortSelect"></select></label>
+              <label class="field"><span>Clear</span><button id="clearFilters" type="button">Clear Filters</button></label>
             </div>
           </div>
 
@@ -253,6 +252,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=34"></script>
+    <script src="mobile.js?v=35"></script>
   </body>
 </html>
