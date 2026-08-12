@@ -1407,6 +1407,12 @@ function handleCollectionScroll() {
   else showFormatNav();
 }
 
+function resetFormatNavScrollState() {
+  if (!document.body.dataset.screen) document.body.dataset.screen = state.activeScreen;
+  state.lastCollectionScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+  showFormatNav();
+}
+
 function recordSearchText(record) {
   return [
     record.artist,
@@ -2427,6 +2433,10 @@ function setupEvents() {
     renderCards();
   }));
   window.addEventListener("scroll", handleCollectionScroll, { passive: true });
+  window.addEventListener("pageshow", resetFormatNavScrollState);
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) resetFormatNavScrollState();
+  });
   $("#clearSearch").addEventListener("click", () => { $("#searchInput").value = ""; state.visibleLimit = 120; renderCards(); });
   $("#addTrack").addEventListener("click", () => {
     const rows = readTrackEditor();
@@ -2572,6 +2582,7 @@ function setupEvents() {
 
 async function init() {
   setupEvents();
+  document.body.dataset.screen = state.activeScreen;
   state.discogsToken = stringValue(await storedValue(discogsTokenKey, ""));
   $("#discogsToken").value = state.discogsToken;
   const storedCoverCount = await loadCoverIndexFromStorage();
@@ -2593,6 +2604,7 @@ async function init() {
     }
   }
   renderAll();
+  resetFormatNavScrollState();
 }
 
 init();
