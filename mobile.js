@@ -1472,6 +1472,16 @@ function renderStats() {
   $("#statValue").textContent = formatMoney(state.records.reduce((sum, record) => sum + Number(record.value || 0), 0));
 }
 
+function cardDetailRows(record) {
+  return [
+    ["Format", displayFormat(record.format)],
+    ["Country", record.country],
+    ["Released", record.year],
+    ["Cat No.", record.catalogueNumber],
+    ["Label", record.label]
+  ].filter(([, value]) => stringValue(value).trim() !== "");
+}
+
 function renderCards() {
   if (!state.activeFormat) {
     $("#collectionTools").hidden = false;
@@ -1494,12 +1504,8 @@ function renderCards() {
         <span class="record-copy">
           <h3>${escapeHtml(record.artist || "Unknown artist")}</h3>
           <p>${escapeHtml(record.title || "Untitled Release")}</p>
-          <span class="record-meta">
-            <span>${escapeHtml(displayFormat(record.format) || "-")}</span>
-            ${record.country ? `<span>${escapeHtml(record.country)}</span>` : ""}
-            ${record.year ? `<span>${escapeHtml(record.year)}</span>` : ""}
-            ${record.catalogueNumber ? `<span>${escapeHtml(record.catalogueNumber)}</span>` : ""}
-            ${record.label ? `<span>${escapeHtml(record.label)}</span>` : ""}
+          <span class="record-facts">
+            ${cardDetailRows(record).map(([name, value]) => `<span class="record-fact"><span>${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong></span>`).join("")}
           </span>
         </span>
       </button>

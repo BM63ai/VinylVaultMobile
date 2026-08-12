@@ -419,22 +419,43 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-.record-copy p, .record-meta {
+.record-copy p {
   margin-top: 4px;
   color: var(--muted);
   font-size: 0.9rem;
   overflow-wrap: anywhere;
 }
-.record-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+.record-facts {
+  display: grid;
+  gap: 0;
+  margin-top: 8px;
 }
-.record-meta span {
+.record-fact {
   min-width: 0;
-  padding: 3px 6px;
-  border: 1px solid rgba(216, 171, 90, 0.18);
-  border-radius: 5px;
+  display: grid;
+  grid-template-columns: minmax(54px, 0.38fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.07);
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+.record-fact:first-child { padding-top: 0; }
+.record-fact:last-child {
+  padding-bottom: 0;
+  border-bottom: 0;
+}
+.record-fact span {
+  color: var(--gold);
+  font-size: 0.72rem;
+}
+.record-fact strong {
+  min-width: 0;
+  color: var(--text);
+  font-weight: 500;
+  overflow-wrap: anywhere;
 }
 .card-actions {
   display: grid;
@@ -772,5 +793,6 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .filter-grid, .track-fields { grid-template-columns: 1fr; }
   .card-main { grid-template-columns: 64px minmax(0, 1fr); }
   .record-card { padding: 8px; }
+  .record-fact { grid-template-columns: minmax(48px, 0.4fr) minmax(0, 1fr); gap: 6px; }
   .format-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
