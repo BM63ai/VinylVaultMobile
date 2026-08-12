@@ -74,6 +74,8 @@ const state = {
   discogsToken: "",
   activeScreen: "collectionScreen",
   collectionScrollTop: 0,
+  lastCollectionScrollTop: 0,
+  formatNavHidden: false,
   barcodeScanActive: false,
   barcodeScanBuffer: "",
   barcodeScanTimer: null
@@ -1370,11 +1372,39 @@ function refreshOptions() {
 function setActiveFormat(format) {
   state.activeFormat = format || "Albums";
   state.visibleLimit = 120;
+  showFormatNav();
   $("#formatFilter").value = "";
   refreshOptions();
   renderCards();
   const activeButton = $$("[data-format-tab]").find((button) => button.dataset.formatTab === state.activeFormat);
   activeButton?.scrollIntoView({ block: "nearest", inline: "center" });
+}
+
+function showFormatNav() {
+  state.formatNavHidden = false;
+  document.body.classList.remove("format-nav-hidden");
+}
+
+function hideFormatNav() {
+  state.formatNavHidden = true;
+  document.body.classList.add("format-nav-hidden");
+}
+
+function handleCollectionScroll() {
+  if (state.activeScreen !== "collectionScreen") {
+    showFormatNav();
+    return;
+  }
+  const currentTop = window.scrollY || document.documentElement.scrollTop || 0;
+  const delta = currentTop - state.lastCollectionScrollTop;
+  state.lastCollectionScrollTop = currentTop;
+  if (currentTop < 120) {
+    showFormatNav();
+    return;
+  }
+  if (Math.abs(delta) < 8) return;
+  if (delta > 0) hideFormatNav();
+  else showFormatNav();
 }
 
 function recordSearchText(record) {
@@ -1575,6 +1605,11 @@ function showScreen(screenId, options = {}) {
   $$(".screen").forEach((screen) => { screen.hidden = screen.id !== screenId; });
   $("#screenKicker").textContent = screenId === "toolsScreen" ? "Tools" : screenId === "formScreen" ? "Add / Edit" : "Collection";
   window.scrollTo({ top: options.scrollTop || 0, behavior: "instant" });
+  if (screenId !== "collectionScreen") showFormatNav();
+  else window.setTimeout(() => {
+    state.lastCollectionScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+    showFormatNav();
+  }, 0);
 }
 
 function backToCollection() {
@@ -2391,6 +2426,7 @@ function setupEvents() {
     state.visibleLimit = 120;
     renderCards();
   }));
+  window.addEventListener("scroll", handleCollectionScroll, { passive: true });
   $("#clearSearch").addEventListener("click", () => { $("#searchInput").value = ""; state.visibleLimit = 120; renderCards(); });
   $("#addTrack").addEventListener("click", () => {
     const rows = readTrackEditor();

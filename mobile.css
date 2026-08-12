@@ -140,6 +140,14 @@ body[data-screen="formScreen"] .mobile-app {
   transform: translateX(-50%);
   background: rgba(7, 10, 14, 0.98);
   border-top: 1px solid rgba(216, 171, 90, 0.22);
+  transition: transform 180ms ease, opacity 180ms ease;
+  will-change: transform;
+}
+
+body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
+  transform: translateX(-50%) translateY(calc(100% + 10px));
+  opacity: 0.08;
+  pointer-events: none;
 }
 
 .format-tabs {
