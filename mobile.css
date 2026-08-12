@@ -287,6 +287,11 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
 .filter-grid button {
   min-height: 44px;
 }
+.clear-filters {
+  grid-column: 1 / -1;
+  width: min(100%, 220px);
+  justify-self: center;
+}
 .field {
   display: grid;
   min-width: 0;

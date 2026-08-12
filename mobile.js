@@ -2431,7 +2431,6 @@ function setupEvents() {
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) resetFormatNavScrollState();
   });
-  $("#clearSearch").addEventListener("click", () => { $("#searchInput").value = ""; state.visibleLimit = 120; renderCards(); });
   $("#clearFilters").addEventListener("click", () => {
     $("#searchInput").value = "";
     $("#countryFilter").value = "";
