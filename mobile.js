@@ -48,6 +48,7 @@ const creditLabels = {
 const storeKey = "vinyl-vault-clz-records-v1";
 const dirtyKey = "vinyl-vault-database-dirty-v1";
 const discogsTokenKey = "vinyl-vault-discogs-token-v1";
+const hideCollectionValueKey = "vinyl-vault-hide-collection-value-v1";
 const coverStoreKey = "vinyl-vault-cover-files-v1";
 const dbName = "vinyl-vault-mobile-db";
 const dbStoreName = "keyval";
@@ -76,6 +77,7 @@ const state = {
   collectionScrollTop: 0,
   lastCollectionScrollTop: 0,
   formatNavHidden: false,
+  hideCollectionValue: false,
   barcodeScanActive: false,
   barcodeScanBuffer: "",
   barcodeScanTimer: null
@@ -1457,7 +1459,7 @@ function renderStats() {
   $("#statTotal").textContent = state.records.length;
   $("#statFormats").textContent = new Set(state.records.map((record) => record.format).filter(Boolean)).size;
   $("#statArtists").textContent = new Set(state.records.map((record) => record.artist).filter(Boolean)).size;
-  $("#statValue").textContent = formatMoney(state.records.reduce((sum, record) => sum + Number(record.value || 0), 0));
+  $("#statValue").textContent = state.hideCollectionValue ? "-" : formatMoney(state.records.reduce((sum, record) => sum + Number(record.value || 0), 0));
 }
 
 function cardDetailRows(record) {
@@ -2558,6 +2560,12 @@ function setupEvents() {
     renderAll();
     $("#dataStatus").textContent = "Local mobile data cleared.";
   });
+  $("#hideCollectionValue").addEventListener("change", async () => {
+    state.hideCollectionValue = $("#hideCollectionValue").checked;
+    await storeValue(hideCollectionValueKey, state.hideCollectionValue);
+    renderStats();
+    $("#dataStatus").textContent = state.hideCollectionValue ? "Collection value hidden." : "Collection value visible.";
+  });
   $("#saveDiscogsToken").addEventListener("click", async () => {
     const token = $("#discogsToken").value.trim();
     state.discogsToken = token;
@@ -2583,6 +2591,9 @@ function setupEvents() {
 
 async function init() {
   setupEvents();
+  const hideValueSetting = await storedValue(hideCollectionValueKey, false);
+  state.hideCollectionValue = hideValueSetting === true || hideValueSetting === "true";
+  $("#hideCollectionValue").checked = state.hideCollectionValue;
   document.body.dataset.screen = state.activeScreen;
   state.discogsToken = stringValue(await storedValue(discogsTokenKey, ""));
   $("#discogsToken").value = state.discogsToken;

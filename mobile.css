@@ -259,6 +259,26 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
 #toolsScreen #clearLocalData {
   grid-column: 1 / -1;
 }
+.setting-toggle {
+  min-height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 9px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: #101821;
+  color: var(--text);
+  font-weight: 700;
+}
+.setting-toggle input {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+  padding: 0;
+  accent-color: var(--gold);
+}
 #toolsScreen .muted {
   font-size: 0.76rem;
   line-height: 1.25;
