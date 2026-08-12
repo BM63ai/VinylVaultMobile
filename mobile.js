@@ -1335,10 +1335,7 @@ function renderFormatTabs() {
 }
 
 function subtypeOptionsForActiveFormat() {
-  const sourceRecords = state.activeFormat
-    ? state.records.filter((record) => recordMatchesActiveFormat(record))
-    : state.records;
-  const values = sourceRecords
+  const values = state.records
     .map((record) => storedFormatLabel(record.format))
     .filter(Boolean);
   return uniqueCleanValues(values).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
@@ -1455,9 +1452,11 @@ function filterRecords() {
   const country = $("#countryFilter").value;
   const artist = $("#artistFilter").value;
   const label = $("#labelFilter").value;
+  const selectedFormatTab = subtype ? formatAliases[subtype] || normalizeFormat(subtype) : "";
   state.filtered = state.records.filter((record) => {
-    if (!recordMatchesActiveFormat(record)) return false;
-    if (subtype && storedFormatLabel(record.format) !== subtype) return false;
+    if (subtype) {
+      if (storedFormatLabel(record.format) !== subtype && tabFormat(record.format) !== selectedFormatTab) return false;
+    } else if (!recordMatchesActiveFormat(record)) return false;
     if (country && record.country !== country) return false;
     if (artist && record.artist !== artist) return false;
     if (label && record.label !== label) return false;
