@@ -787,7 +787,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .format-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
-@media (orientation: landscape) and (max-height: 560px) {
+@media (orientation: landscape) and (max-height: 560px) and (max-width: 767px) {
   body {
     min-height: 100dvh;
     overflow: hidden;
@@ -828,6 +828,61 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     font-weight: 700;
     line-height: 1.3;
   }
+}
+
+@media (min-width: 768px) {
+  :root {
+    --app-width: 760px;
+    --format-nav-height: 148px;
+  }
+
+  .app-header {
+    grid-template-columns: 68px minmax(0, 1fr) auto;
+    gap: 16px;
+    padding-left: 22px;
+    padding-right: 22px;
+  }
+
+  .app-logo {
+    width: 68px;
+    height: 68px;
+  }
+
+  .app-header h1 { font-size: 1.55rem; }
+  .app-main { padding: 18px 18px 30px; }
+  .stats-grid { gap: 12px; }
+  .filter-grid { gap: 12px; }
+  .record-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .record-card { padding: 12px; }
+  .card-main {
+    grid-template-columns: 92px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .record-copy h3 { font-size: 1.05rem; }
+  .record-copy p { font-size: 0.94rem; }
+  .format-nav {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .format-tabs {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 9px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --app-width: 980px;
+    --format-nav-height: 150px;
+  }
+
+  .record-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .card-main { grid-template-columns: 96px minmax(0, 1fr); }
+  .detail-view { padding: 18px; }
+  .detail-hero { grid-template-columns: 300px minmax(0, 1fr); }
 }
 
 @media (max-width: 340px) {
