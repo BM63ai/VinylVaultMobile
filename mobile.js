@@ -2438,7 +2438,9 @@ function setupEvents() {
     $("#countryFilter").value = "";
     $("#labelFilter").value = "";
     $("#sortSelect").value = "artist";
+    state.activeFormat = "";
     state.visibleLimit = 120;
+    refreshOptions();
     renderCards();
   });
   $("#addTrack").addEventListener("click", () => {
