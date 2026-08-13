@@ -563,6 +563,9 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
   display: grid;
   gap: 12px;
 }
+.form-section-nav {
+  display: none;
+}
 .form-column {
   display: grid;
   align-content: start;
@@ -953,6 +956,9 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-template-columns: 1fr;
     gap: 12px;
   }
+  .form-section-nav {
+    display: none;
+  }
   .form-title-row {
     padding: 0 2px;
   }
@@ -1052,19 +1058,48 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .detail-cover { max-width: 330px; }
   .fact-list { gap: 10px 24px; }
   .record-form {
-    grid-template-columns: 1fr;
+    grid-template-columns: 260px minmax(0, 1fr);
     gap: 16px;
   }
+  .form-title-row {
+    grid-column: 1 / -1;
+  }
+  .form-section-nav {
+    grid-column: 1;
+    display: grid;
+    align-content: start;
+    gap: 10px;
+  }
+  .form-section-nav button {
+    min-height: 52px;
+    justify-content: start;
+    padding: 0 14px;
+    color: var(--gold-soft);
+    text-align: left;
+    font-weight: 700;
+  }
+  .form-section-nav button.active {
+    color: #071017;
+    border-color: var(--gold-soft);
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+  }
   .form-columns {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
+    grid-column: 2;
+    display: block;
+    min-width: 0;
+  }
+  .form-column {
+    display: contents;
   }
   .record-form details {
     min-width: 0;
+    display: none;
   }
-  .form-title-row,
+  .record-form details.ipad-active-section {
+    display: block;
+  }
   .sticky-actions {
-    grid-column: 1;
+    grid-column: 1 / -1;
   }
   .sticky-actions {
     width: 100%;

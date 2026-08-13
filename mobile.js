@@ -1321,6 +1321,42 @@ function setupAccordionSections() {
   });
 }
 
+function activateIpadFormSection(section) {
+  const sections = $$("#recordForm details");
+  if (!section) section = sections[0];
+  sections.forEach((item) => {
+    const active = item === section;
+    item.open = active;
+    item.classList.toggle("ipad-active-section", active);
+  });
+  $$(".form-section-nav button").forEach((button) => {
+    button.classList.toggle("active", button.dataset.sectionId === section?.dataset.sectionId);
+  });
+}
+
+function setupIpadFormSections() {
+  const columns = $(".form-columns");
+  if (!columns || $(".form-section-nav")) return;
+  const sections = $$("#recordForm details");
+  sections.forEach((section, index) => {
+    section.dataset.sectionId = `form-section-${index}`;
+  });
+  const nav = document.createElement("nav");
+  nav.className = "form-section-nav";
+  nav.setAttribute("aria-label", "Edit sections");
+  nav.innerHTML = sections.map((section) => `
+    <button type="button" data-section-id="${escapeHtml(section.dataset.sectionId)}">${escapeHtml(section.querySelector("summary")?.textContent?.trim() || "Section")}</button>
+  `).join("");
+  columns.parentNode.insertBefore(nav, columns);
+  nav.querySelectorAll("button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const section = sections.find((item) => item.dataset.sectionId === button.dataset.sectionId);
+      activateIpadFormSection(section);
+    });
+  });
+  activateIpadFormSection(sections[0]);
+}
+
 function renderFormatTabs() {
   const formats = allMobileFormats();
   if (state.activeFormat && !formats.includes(state.activeFormat)) state.activeFormat = "";
@@ -1734,6 +1770,7 @@ function setForm(record = {}) {
   $("#deleteRecord").hidden = !record.id;
   $("#formMode").textContent = record.id ? "Edit Record" : "Add Record";
   $("#formTitle").textContent = record.id ? `${normalized.artist || "Unknown artist"} - ${normalized.title || "Untitled Release"}` : "Release Details";
+  activateIpadFormSection($$("#recordForm details")[0]);
 }
 
 function updateCoverPreview() {
@@ -2408,6 +2445,7 @@ function setupEvents() {
   `;
   setupMobileCombos();
   setupAccordionSections();
+  setupIpadFormSections();
   $("#formatTabSelect").addEventListener("change", () => setActiveFormat($("#formatTabSelect").value));
   $("#newRecordTop").addEventListener("click", newRecord);
   $("#toolsTop").addEventListener("click", () => showScreen("toolsScreen"));
