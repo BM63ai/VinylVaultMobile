@@ -911,6 +911,9 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     margin-top: 18px;
   }
   .record-form { gap: 14px; }
+  .record-form .form-grid {
+    grid-template-columns: 1fr;
+  }
   summary {
     min-height: 56px;
     padding: 0 18px;
@@ -990,6 +993,9 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .record-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
+  }
+  .record-form details {
+    min-width: 0;
   }
   .form-title-row,
   .sticky-actions {
