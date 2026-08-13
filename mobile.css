@@ -832,8 +832,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
 @media (min-width: 768px) {
   :root {
-    --app-width: 760px;
-    --format-nav-height: 148px;
+    --app-width: 820px;
+    --format-nav-height: 126px;
   }
 
   .app-header {
@@ -882,21 +882,49 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
-  .record-card { padding: 12px; }
+  .section-bar {
+    margin-top: 18px;
+    margin-bottom: 12px;
+  }
+  .section-bar h2 { font-size: 1.3rem; }
+  .record-card {
+    padding: 13px;
+    display: grid;
+    align-content: space-between;
+  }
   .card-main {
-    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-columns: 104px minmax(0, 1fr);
     gap: 14px;
   }
-  .record-copy h3 { font-size: 1.05rem; }
+  .record-copy h3 { font-size: 1.08rem; }
   .record-copy p { font-size: 0.94rem; }
+  .record-fact {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .card-actions {
+    margin-top: 12px;
+  }
+  .card-actions button {
+    min-height: 42px;
+  }
   .detail-view { padding: 18px; }
   .detail-hero {
-    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-columns: 260px minmax(0, 1fr);
     align-items: start;
+    gap: 18px;
   }
   .detail-cover {
     width: 100%;
-    max-width: 260px;
+    max-width: 280px;
+  }
+  .detail-view h2 {
+    font-size: 1.55rem;
+    line-height: 1.12;
+  }
+  #editFromDetail {
+    width: min(100%, 220px);
+    margin-top: 12px;
   }
   .fact-list {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -913,21 +941,31 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .record-form { gap: 14px; }
   .record-form .form-grid {
     grid-template-columns: 1fr;
+    gap: 12px;
+  }
+  .form-title-row {
+    padding: 0 2px;
   }
   summary {
-    min-height: 56px;
+    min-height: 58px;
     padding: 0 18px;
-    font-size: 1.05rem;
+    font-size: 1.12rem;
   }
   details > .form-grid,
   .cover-edit,
   .track-editor,
   .credits-editor {
-    padding: 0 18px 18px;
+    padding: 0 20px 20px;
+  }
+  .combo-field {
+    grid-template-columns: minmax(0, 1fr) 50px;
+  }
+  .combo-toggle {
+    min-height: 48px;
   }
   .track-card { padding: 12px; }
   .track-fields {
-    grid-template-columns: 82px 92px minmax(0, 1fr);
+    grid-template-columns: 86px 96px minmax(0, 1fr);
     gap: 10px;
   }
   .sticky-actions {
@@ -973,26 +1011,40 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-template-columns: repeat(6, minmax(0, 1fr));
     gap: 9px;
   }
+  .format-tabs button {
+    min-height: 44px;
+    padding: 5px 8px;
+  }
 }
 
 @media (min-width: 1024px) {
   :root {
-    --app-width: 980px;
-    --format-nav-height: 150px;
+    --app-width: 1080px;
+    --format-nav-height: 126px;
   }
 
   .app-main { padding-left: 22px; padding-right: 22px; }
   #toolsScreen { gap: 18px; }
   #toolsScreen .tool-panel { padding: 16px; }
-  .record-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .card-main { grid-template-columns: 96px minmax(0, 1fr); }
-  .detail-view { padding: 18px; }
-  .detail-hero { grid-template-columns: 300px minmax(0, 1fr); }
-  .detail-cover { max-width: 300px; }
-  .fact-list { gap: 10px 22px; }
+  .record-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .card-main {
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 14px;
+  }
+  .detail-view { padding: 22px; }
+  .detail-hero {
+    grid-template-columns: 330px minmax(0, 1fr);
+    gap: 24px;
+  }
+  .detail-cover { max-width: 330px; }
+  .fact-list { gap: 10px 24px; }
   .record-form {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     align-items: start;
+    gap: 16px;
   }
   .record-form details {
     min-width: 0;
@@ -1004,6 +1056,12 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .sticky-actions {
     width: min(100%, 620px);
     justify-self: center;
+  }
+  .format-tabs {
+    gap: 10px;
+  }
+  .format-tabs button {
+    min-height: 46px;
   }
   .discogs-dialog { width: min(88vw, 900px); }
   .discogs-result {
