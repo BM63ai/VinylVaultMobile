@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=48">
+    <link rel="stylesheet" href="mobile.css?v=49">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -84,89 +84,95 @@
               </div>
             </div>
 
-            <details open>
-              <summary>Main Release</summary>
-              <div class="form-grid">
-                <label class="field"><span>Artist</span><input id="artist" required list="artistOptions" placeholder="Artist name"></label>
-                <label class="field"><span>Title</span><input id="title" required placeholder="Release title"></label>
-                <label class="field"><span>Genre</span><input id="genre" list="genreOptions" placeholder="Pop, Rock, Electronic"></label>
-                <label class="field"><span>Format</span><input id="format" required list="formatOptions" placeholder="Album, 7&quot; Single, CD Album"></label>
-                <label class="field"><span>Label</span><input id="label" list="labelOptions" placeholder="Record label"></label>
-                <label class="field"><span>Catalogue Number</span><input id="catalogueNumber" placeholder="Catalogue no."></label>
-                <button id="discogsSearchForm" class="wide" type="button">Search Discogs</button>
-                <button id="manageDropdowns" class="wide" type="button">Manage Dropdowns</button>
-              </div>
-            </details>
+            <div class="form-columns">
+              <div class="form-column">
+                <details open>
+                  <summary>Main Release</summary>
+                  <div class="form-grid">
+                    <label class="field"><span>Artist</span><input id="artist" required list="artistOptions" placeholder="Artist name"></label>
+                    <label class="field"><span>Title</span><input id="title" required placeholder="Release title"></label>
+                    <label class="field"><span>Genre</span><input id="genre" list="genreOptions" placeholder="Pop, Rock, Electronic"></label>
+                    <label class="field"><span>Format</span><input id="format" required list="formatOptions" placeholder="Album, 7&quot; Single, CD Album"></label>
+                    <label class="field"><span>Label</span><input id="label" list="labelOptions" placeholder="Record label"></label>
+                    <label class="field"><span>Catalogue Number</span><input id="catalogueNumber" placeholder="Catalogue no."></label>
+                    <button id="discogsSearchForm" class="wide" type="button">Search Discogs</button>
+                    <button id="manageDropdowns" class="wide" type="button">Manage Dropdowns</button>
+                  </div>
+                </details>
 
-            <details>
-              <summary>Country & Date</summary>
-              <div class="form-grid">
-                <label class="field"><span>Release Date</span><input id="year" inputmode="text" autocomplete="off" placeholder="1988 or 20/10/1978"></label>
-                <label class="field"><span>Country</span><input id="country" list="countryOptions" placeholder="UK"></label>
-                <label class="field"><span>Speed</span><input id="speed" list="speedOptions" placeholder="33 1/3 RPM"></label>
-                <label class="field"><span>Tracks</span><input id="tracks" inputmode="numeric" placeholder="Number of tracks"></label>
-                <label class="field"><span>Copies</span><input id="copies" inputmode="numeric" placeholder="1"></label>
-                <label class="field"><span>Value</span><input id="value" inputmode="decimal" placeholder="0.00"></label>
-              </div>
-            </details>
+                <details open>
+                  <summary>Track Listing</summary>
+                  <div id="trackEditor" class="track-editor"></div>
+                  <div class="track-actions">
+                    <button id="addTrack" type="button">Add Track</button>
+                    <button id="addHeader" type="button">Add Header</button>
+                    <span id="trackTotal">Total 00:00</span>
+                  </div>
+                </details>
 
-            <details>
-              <summary>Edition & Details</summary>
-              <div class="form-grid">
-                <label class="field"><span>Signed</span><select id="signed"><option>No</option><option>Yes</option></select></label>
-                <label class="field"><span>Sealed</span><select id="sealed"><option>No</option><option>Yes</option></select></label>
-                <label class="field"><span>Promo</span><select id="promo"><option>No</option><option>Yes</option></select></label>
-                <label class="field"><span>Remaster</span><select id="remaster"><option>No</option><option>Yes</option></select></label>
-                <label class="field"><span>Live</span><select id="live"><option>No</option><option>Yes</option></select></label>
-                <label class="field"><span>Limited Edition</span><select id="limitedEdition"><option>No</option><option>Yes</option></select></label>
-                <label class="field"><span>Limited No.</span><input id="limitedNumber" inputmode="numeric" placeholder="No."></label>
-                <label class="field"><span>Limited Total</span><input id="limitedTotal" inputmode="numeric" placeholder="Total"></label>
-                <label class="field"><span>Vinyl Colour</span><input id="vinylColour" list="vinylColourOptions" placeholder="Black, clear, splatter"></label>
+                <details>
+                  <summary>Release Notes</summary>
+                  <div class="form-grid">
+                    <label class="field wide"><span>Notes</span><textarea id="notes" rows="4" placeholder="Condition, variant, personal notes"></textarea></label>
+                    <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="6" placeholder="Release notes or Discogs details"></textarea></label>
+                  </div>
+                </details>
               </div>
-            </details>
 
-            <details>
-              <summary>Barcode & Matrix</summary>
-              <div class="form-grid">
-                <label class="field barcode-field"><span>Bar Code</span><input id="barCode" inputmode="numeric" autocomplete="off" placeholder="Barcode / EAN"><button id="scanBarcode" type="button">Scan Barcode</button></label>
-                <label class="field"><span>Matrix No.</span><input id="matrixNumber" placeholder="Runout / matrix"></label>
+              <div class="form-column">
+                <details>
+                  <summary>Country & Date</summary>
+                  <div class="form-grid">
+                    <label class="field"><span>Release Date</span><input id="year" inputmode="text" autocomplete="off" placeholder="1988 or 20/10/1978"></label>
+                    <label class="field"><span>Country</span><input id="country" list="countryOptions" placeholder="UK"></label>
+                    <label class="field"><span>Speed</span><input id="speed" list="speedOptions" placeholder="33 1/3 RPM"></label>
+                    <label class="field"><span>Tracks</span><input id="tracks" inputmode="numeric" placeholder="Number of tracks"></label>
+                    <label class="field"><span>Copies</span><input id="copies" inputmode="numeric" placeholder="1"></label>
+                    <label class="field"><span>Value</span><input id="value" inputmode="decimal" placeholder="0.00"></label>
+                  </div>
+                </details>
+
+                <details>
+                  <summary>Edition & Details</summary>
+                  <div class="form-grid">
+                    <label class="field"><span>Signed</span><select id="signed"><option>No</option><option>Yes</option></select></label>
+                    <label class="field"><span>Sealed</span><select id="sealed"><option>No</option><option>Yes</option></select></label>
+                    <label class="field"><span>Promo</span><select id="promo"><option>No</option><option>Yes</option></select></label>
+                    <label class="field"><span>Remaster</span><select id="remaster"><option>No</option><option>Yes</option></select></label>
+                    <label class="field"><span>Live</span><select id="live"><option>No</option><option>Yes</option></select></label>
+                    <label class="field"><span>Limited Edition</span><select id="limitedEdition"><option>No</option><option>Yes</option></select></label>
+                    <label class="field"><span>Limited No.</span><input id="limitedNumber" inputmode="numeric" placeholder="No."></label>
+                    <label class="field"><span>Limited Total</span><input id="limitedTotal" inputmode="numeric" placeholder="Total"></label>
+                    <label class="field"><span>Vinyl Colour</span><input id="vinylColour" list="vinylColourOptions" placeholder="Black, clear, splatter"></label>
+                  </div>
+                </details>
+
+                <details>
+                  <summary>Barcode & Matrix</summary>
+                  <div class="form-grid">
+                    <label class="field barcode-field"><span>Bar Code</span><input id="barCode" inputmode="numeric" autocomplete="off" placeholder="Barcode / EAN"><button id="scanBarcode" type="button">Scan Barcode</button></label>
+                    <label class="field"><span>Matrix No.</span><input id="matrixNumber" placeholder="Runout / matrix"></label>
+                  </div>
+                </details>
+
+                <details>
+                  <summary>Release Credits</summary>
+                  <div id="creditsEditor" class="credits-editor"></div>
+                </details>
+
+                <details>
+                  <summary>Cover Image</summary>
+                  <div class="cover-edit">
+                    <div id="formCoverPreview" class="cover-preview"></div>
+                    <input id="cover" type="hidden">
+                    <input id="coverInput" class="hidden-file-input" type="file">
+                    <button id="loadCoverImage" type="button">Load Image</button>
+                    <button id="saveCoverImage" type="button">Save Image</button>
+                    <button id="removeCover" type="button">Remove Cover</button>
+                  </div>
+                </details>
               </div>
-            </details>
-
-            <details open>
-              <summary>Track Listing</summary>
-              <div id="trackEditor" class="track-editor"></div>
-              <div class="track-actions">
-                <button id="addTrack" type="button">Add Track</button>
-                <button id="addHeader" type="button">Add Header</button>
-                <span id="trackTotal">Total 00:00</span>
-              </div>
-            </details>
-
-            <details>
-              <summary>Release Credits</summary>
-              <div id="creditsEditor" class="credits-editor"></div>
-            </details>
-
-            <details>
-              <summary>Release Notes</summary>
-              <div class="form-grid">
-                <label class="field wide"><span>Notes</span><textarea id="notes" rows="4" placeholder="Condition, variant, personal notes"></textarea></label>
-                <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="6" placeholder="Release notes or Discogs details"></textarea></label>
-              </div>
-            </details>
-
-            <details>
-              <summary>Cover Image</summary>
-              <div class="cover-edit">
-                <div id="formCoverPreview" class="cover-preview"></div>
-                <input id="cover" type="hidden">
-                <input id="coverInput" class="hidden-file-input" type="file">
-                <button id="loadCoverImage" type="button">Load Image</button>
-                <button id="saveCoverImage" type="button">Save Image</button>
-                <button id="removeCover" type="button">Remove Cover</button>
-              </div>
-            </details>
+            </div>
 
             <div class="sticky-actions">
               <button id="deleteRecord" class="danger" type="button">Delete</button>
@@ -250,6 +256,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=48"></script>
+    <script src="mobile.js?v=49"></script>
   </body>
 </html>

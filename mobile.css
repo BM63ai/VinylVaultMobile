@@ -559,6 +559,16 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
   display: grid;
   gap: 12px;
 }
+.form-columns {
+  display: grid;
+  gap: 12px;
+}
+.form-column {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-width: 0;
+}
 .form-title-row {
   display: flex;
   justify-content: space-between;
@@ -1042,9 +1052,11 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .detail-cover { max-width: 330px; }
   .fact-list { gap: 10px 24px; }
   .record-form {
-    width: min(100%, 760px);
-    margin: 0 auto;
     grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  .form-columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
   }
   .record-form details {
