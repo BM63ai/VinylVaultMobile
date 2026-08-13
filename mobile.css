@@ -856,7 +856,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px;
-    align-items: start;
+    align-items: stretch;
   }
   #toolsScreen .back-button {
     grid-column: 1 / -1;
@@ -865,6 +865,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   #toolsScreen .tool-panel {
     margin-bottom: 0;
     padding: 14px;
+    height: 100%;
   }
   #toolsScreen .tool-panel h2 { font-size: 1.18rem; }
   #toolsScreen .button-grid { gap: 9px; }
