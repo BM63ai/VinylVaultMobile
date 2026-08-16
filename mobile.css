@@ -1643,6 +1643,12 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     padding-top: 46px;
   }
 
+  body[data-screen="detailScreen"] .app-main {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
   body[data-screen="collectionScreen"] .stats-grid {
     display: none;
   }
