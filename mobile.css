@@ -242,12 +242,15 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
 }
 .tool-panel h2 { margin-bottom: 8px; font-size: 1.2rem; }
 #dataStatus { margin-bottom: 7px; }
-#toolsScreen .back-button { min-height: 42px; margin-bottom: 10px; }
-#toolsScreen .tool-panel {
+#toolsScreen .back-button,
+#notesScreen .back-button { min-height: 42px; margin-bottom: 10px; }
+#toolsScreen .tool-panel,
+#notesScreen .tool-panel {
   padding: 10px;
   margin-bottom: 10px;
 }
-#toolsScreen .tool-panel h2 {
+#toolsScreen .tool-panel h2,
+#notesScreen .tool-panel h2 {
   margin-bottom: 5px;
   font-size: 1.05rem;
 }
@@ -292,12 +295,21 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
   font-size: 0.76rem;
   line-height: 1.25;
 }
-#toolsScreen .field {
+#toolsScreen .field,
+#notesScreen .field {
   gap: 4px;
 }
-#toolsScreen input {
+#toolsScreen input,
+#notesScreen textarea {
   min-height: 40px;
   padding: 8px 10px;
+}
+#notesScreen textarea {
+  line-height: 1.35;
+}
+#notesScreen #doneNotes {
+  width: 100%;
+  margin-top: 8px;
 }
 #toolsScreen #saveDiscogsToken {
   min-height: 40px;
@@ -1477,14 +1489,16 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   body[data-screen="collectionScreen"],
   body[data-screen="formScreen"],
   body[data-screen="detailScreen"],
-  body[data-screen="toolsScreen"] {
+  body[data-screen="toolsScreen"],
+  body[data-screen="notesScreen"] {
     overflow: hidden;
   }
 
   body[data-screen="collectionScreen"] .mobile-app,
   body[data-screen="formScreen"] .mobile-app,
   body[data-screen="detailScreen"] .mobile-app,
-  body[data-screen="toolsScreen"] .mobile-app {
+  body[data-screen="toolsScreen"] .mobile-app,
+  body[data-screen="notesScreen"] .mobile-app {
     width: 100vw;
     height: 100dvh;
     display: grid;
@@ -1499,7 +1513,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   body[data-screen="collectionScreen"] .app-header,
   body[data-screen="formScreen"] .app-header,
   body[data-screen="detailScreen"] .app-header,
-  body[data-screen="toolsScreen"] .app-header {
+  body[data-screen="toolsScreen"] .app-header,
+  body[data-screen="notesScreen"] .app-header {
     position: static;
     grid-column: 1;
     grid-row: 1;
@@ -1518,7 +1533,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   body[data-screen="collectionScreen"] .app-logo,
   body[data-screen="formScreen"] .app-logo,
   body[data-screen="detailScreen"] .app-logo,
-  body[data-screen="toolsScreen"] .app-logo {
+  body[data-screen="toolsScreen"] .app-logo,
+  body[data-screen="notesScreen"] .app-logo {
     width: 132px;
     height: 132px;
     justify-self: center;
@@ -1528,14 +1544,16 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   body[data-screen="collectionScreen"] .app-header > div:not(.header-actions),
   body[data-screen="formScreen"] .app-header > div:not(.header-actions),
   body[data-screen="detailScreen"] .app-header > div:not(.header-actions),
-  body[data-screen="toolsScreen"] .app-header > div:not(.header-actions) {
+  body[data-screen="toolsScreen"] .app-header > div:not(.header-actions),
+  body[data-screen="notesScreen"] .app-header > div:not(.header-actions) {
     display: none;
   }
 
   body[data-screen="collectionScreen"] .header-actions,
   body[data-screen="formScreen"] .header-actions,
   body[data-screen="detailScreen"] .header-actions,
-  body[data-screen="toolsScreen"] .header-actions {
+  body[data-screen="toolsScreen"] .header-actions,
+  body[data-screen="notesScreen"] .header-actions {
     display: none;
   }
 
@@ -1608,7 +1626,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   body[data-screen="collectionScreen"] .app-main,
   body[data-screen="formScreen"] .app-main,
   body[data-screen="detailScreen"] .app-main,
-  body[data-screen="toolsScreen"] .app-main {
+  body[data-screen="toolsScreen"] .app-main,
+  body[data-screen="notesScreen"] .app-main {
     grid-column: 2;
     grid-row: 1;
     height: 100dvh;
@@ -1788,7 +1807,6 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   body[data-screen="formScreen"] .field,
   body[data-screen="formScreen"] #discogsSearchForm,
-  body[data-screen="formScreen"] #manageDropdowns,
   body[data-screen="formScreen"] #loadCoverImage,
   body[data-screen="formScreen"] #saveCoverImage,
   body[data-screen="formScreen"] #removeCover {
@@ -1811,14 +1829,6 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     padding: 5px 7px;
     border-radius: 3px;
     font-size: 0.72rem;
-  }
-
-  body[data-screen="formScreen"] textarea {
-    min-height: 44px;
-  }
-
-  body[data-screen="formScreen"] #notes {
-    min-height: 44px;
   }
 
   body[data-screen="formScreen"] .combo-field {
@@ -1979,11 +1989,6 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-row: 9;
   }
 
-  body[data-screen="formScreen"] label:has(#notes) {
-    grid-column: 1 / -1;
-    grid-row: 10;
-  }
-
   body[data-screen="formScreen"] .track-editor,
   body[data-screen="formScreen"] .credits-editor,
   body[data-screen="formScreen"] .track-actions {
@@ -2052,7 +2057,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-row: 1;
   }
 
-  body[data-screen="formScreen"] #manageDropdowns {
+  body[data-screen="formScreen"] #openNotes {
     display: block;
     grid-column: 2;
     grid-row: 1;

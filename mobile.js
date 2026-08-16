@@ -177,11 +177,9 @@ const desktopFieldLayoutItems = [
   "#promo",
   "#loadCoverImage",
   "#removeCover",
-  "#remaster",
-  "#notes"
+  "#remaster"
 ];
 const desktopActionLayoutItems = [
-  "#manageDropdowns",
   "#discogsSearchForm"
 ];
 const desktopFieldLayoutOriginals = new Map();
@@ -1837,7 +1835,7 @@ function showScreen(screenId, options = {}) {
   state.activeScreen = screenId;
   document.body.dataset.screen = screenId;
   $$(".screen").forEach((screen) => { screen.hidden = screen.id !== screenId; });
-  $("#screenKicker").textContent = screenId === "toolsScreen" ? "Tools" : screenId === "formScreen" ? "Add / Edit" : "Collection";
+  $("#screenKicker").textContent = screenId === "toolsScreen" ? "Tools" : screenId === "formScreen" || screenId === "notesScreen" ? "Add / Edit" : "Collection";
   window.scrollTo({ top: options.scrollTop || 0, behavior: "instant" });
   if (screenId !== "collectionScreen") showFormatNav();
   else window.setTimeout(() => {
@@ -2662,6 +2660,15 @@ function setupEvents() {
   });
   $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);
   $("#manageDropdowns").addEventListener("click", openDropdownManager);
+  $("#openNotes").addEventListener("click", () => showScreen("notesScreen"));
+  $("#doneNotes").addEventListener("click", () => {
+    updateFormPreview();
+    showScreen("formScreen");
+  });
+  [fields.notes, fields.releaseInfo].forEach((field) => {
+    field.addEventListener("input", updateFormPreview);
+    field.addEventListener("change", updateFormPreview);
+  });
   $("#scanBarcode").addEventListener("click", startBarcodeScan);
   fields.barCode.addEventListener("keydown", handleBarcodeScannerKey);
   $("#recordForm").addEventListener("input", () => {

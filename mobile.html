@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=56">
+    <link rel="stylesheet" href="mobile.css?v=57">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -107,7 +107,6 @@
                     <label class="field"><span>Label</span><input id="label" list="labelOptions" placeholder="Record label"></label>
                     <label class="field"><span>Catalogue Number</span><input id="catalogueNumber" placeholder="Catalogue no."></label>
                     <button id="discogsSearchForm" class="wide" type="button">Search Discogs</button>
-                    <button id="manageDropdowns" class="wide" type="button">Manage Dropdowns</button>
                   </div>
                 </details>
 
@@ -121,13 +120,6 @@
                   </div>
                 </details>
 
-                <details>
-                  <summary>Release Notes</summary>
-                  <div class="form-grid">
-                    <label class="field wide"><span>Notes</span><textarea id="notes" rows="4" placeholder="Condition, variant, personal notes"></textarea></label>
-                    <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="6" placeholder="Release notes or Discogs details"></textarea></label>
-                  </div>
-                </details>
               </div>
 
               <div class="form-column">
@@ -190,10 +182,21 @@
             <div class="sticky-actions">
               <button id="deleteRecord" class="danger" type="button">Delete</button>
               <button id="cancelEdit" type="button">Cancel</button>
+              <button id="openNotes" type="button">Notes</button>
               <button class="primary" type="submit">Save</button>
             </div>
             <div id="desktopFormatDock" class="landscape-format-dock" aria-label="Format shortcuts"></div>
           </form>
+        </section>
+
+        <section id="notesScreen" class="screen" hidden>
+          <button class="back-button" type="button" data-back-to="form">Back To Add / Edit</button>
+          <div class="tool-panel notes-panel">
+            <h2>Release Notes</h2>
+            <label class="field wide"><span>Notes</span><textarea id="notes" rows="7" placeholder="Condition, variant, personal notes"></textarea></label>
+            <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="10" placeholder="Release notes or Discogs details"></textarea></label>
+            <button id="doneNotes" class="primary" type="button">Done</button>
+          </div>
         </section>
 
         <section id="toolsScreen" class="screen" hidden>
@@ -211,6 +214,7 @@
               <button id="saveZipBackup" type="button">Save Database ZIP</button>
               <button id="loadCovers" type="button">Load Covers</button>
               <button id="resetDropdowns" type="button">Reset Dropdowns</button>
+              <button id="manageDropdowns" type="button">Manage Dropdowns</button>
               <button id="clearLocalData" class="danger" type="button">Clear Local Data</button>
             </div>
           </div>
@@ -270,6 +274,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=56"></script>
+    <script src="mobile.js?v=57"></script>
   </body>
 </html>
