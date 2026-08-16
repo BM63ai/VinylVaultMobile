@@ -1470,7 +1470,9 @@ function renderFormatTabs() {
   $("#formatTabs").innerHTML = formats.map((format) => {
     const count = state.records.filter((record) => recordMatchesActiveFormat(record, format)).length;
     const active = format === state.activeFormat;
+    const tile = desktopFormatTiles[format] || "album.jpg";
     return `<button type="button" role="tab" aria-selected="${active}" class="${active ? "active" : ""}" data-format-tab="${escapeHtml(format)}">
+      <img class="format-tab-art" src="assets/format-tiles/${escapeHtml(tile)}" alt="">
       <span>${escapeHtml(formatLabel(format))}</span>
       <small>${count}</small>
     </button>`;

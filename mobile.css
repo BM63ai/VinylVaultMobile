@@ -171,6 +171,10 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
   white-space: normal;
 }
 
+.format-tab-art {
+  display: none;
+}
+
 .format-tabs button span {
   overflow-wrap: anywhere;
   line-height: 1.12;
@@ -1454,6 +1458,150 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     aspect-ratio: 1;
     object-fit: cover;
     border-radius: 5px;
+  }
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  :root {
+    --app-width: 100vw;
+    --format-nav-height: 124px;
+  }
+
+  body[data-screen="collectionScreen"] {
+    overflow: hidden;
+  }
+
+  body[data-screen="collectionScreen"] .mobile-app {
+    width: 100vw;
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    margin: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  body[data-screen="collectionScreen"] .app-header {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    height: calc(100dvh - var(--format-nav-height));
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 18px;
+    padding: 26px 18px;
+    border-right: 1px solid rgba(216, 171, 90, 0.22);
+    border-bottom: 0;
+    background: linear-gradient(180deg, #111922, #070b10);
+  }
+
+  body[data-screen="collectionScreen"] .app-logo {
+    width: 180px;
+    height: 180px;
+    justify-self: center;
+    border-radius: 18px;
+  }
+
+  body[data-screen="collectionScreen"] .app-header h1,
+  body[data-screen="collectionScreen"] .app-header p {
+    text-align: center;
+  }
+
+  body[data-screen="collectionScreen"] .app-header h1 {
+    font-size: 1.35rem;
+  }
+
+  body[data-screen="collectionScreen"] .header-actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  body[data-screen="collectionScreen"] .header-actions .icon-action,
+  body[data-screen="collectionScreen"] .header-actions .text-action {
+    width: 100%;
+    min-width: 0;
+  }
+
+  body[data-screen="collectionScreen"] .app-main {
+    grid-column: 2;
+    grid-row: 1;
+    height: 100dvh;
+    overflow-y: auto;
+    padding: 26px 28px calc(var(--format-nav-height) + 26px);
+  }
+
+  body[data-screen="collectionScreen"] .stats-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  body[data-screen="collectionScreen"] #collectionTools {
+    padding: 18px;
+  }
+
+  body[data-screen="collectionScreen"] .record-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  body[data-screen="collectionScreen"] .format-nav {
+    left: 300px;
+    right: 0;
+    bottom: 0;
+    width: auto;
+    transform: none;
+    padding: 10px 18px calc(10px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(216, 171, 90, 0.22);
+  }
+
+  body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
+    transform: translateY(calc(100% + 10px));
+  }
+
+  body[data-screen="collectionScreen"] .format-tabs {
+    max-width: 1120px;
+    grid-template-columns: repeat(12, minmax(0, 74px));
+    justify-content: center;
+    gap: 10px;
+  }
+
+  body[data-screen="collectionScreen"] .format-tabs button {
+    min-height: 96px;
+    display: grid;
+    grid-template-rows: 58px auto auto;
+    align-content: stretch;
+    gap: 3px;
+    padding: 6px;
+    color: var(--gold-soft);
+    font-size: 0.65rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  body[data-screen="collectionScreen"] .format-tab-art {
+    display: block;
+    width: 58px;
+    height: 58px;
+    justify-self: center;
+    object-fit: cover;
+    border-radius: 6px;
+    border: 1px solid rgba(216, 171, 90, 0.35);
+  }
+
+  body[data-screen="collectionScreen"] .format-tabs button span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  body[data-screen="collectionScreen"] .format-tabs button small {
+    font-size: 0.64rem;
   }
 }
 
