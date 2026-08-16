@@ -1835,32 +1835,6 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     display: none;
   }
 
-  body[data-screen="formScreen"] #discogsSearchForm {
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: end;
-    width: 110px;
-    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
-    color: #071017;
-    font-weight: 800;
-  }
-
-  body[data-screen="formScreen"] #manageDropdowns {
-    display: block;
-    grid-column: 3;
-    grid-row: 1;
-    justify-self: end;
-    width: 110px;
-    margin-right: 118px;
-    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
-    color: #071017;
-    font-weight: 800;
-  }
-
-  body[data-screen="formScreen"] #loadCoverImage {
-    grid-column: auto;
-  }
-
   body[data-screen="formScreen"] #removeCover {
     background: linear-gradient(180deg, #b8515b, #87313b);
     font-weight: 800;
@@ -1987,6 +1961,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   body[data-screen="formScreen"] #loadCoverImage {
     grid-column: 2;
     grid-row: 9;
+    width: calc(50% - 5px);
+    justify-self: start;
     align-self: end;
   }
 
@@ -1994,7 +1970,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-column: 2;
     grid-row: 9;
     justify-self: end;
-    width: 98px;
+    width: calc(50% - 5px);
     align-self: end;
   }
 
@@ -2054,7 +2030,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-row: 3;
     width: 100%;
     display: grid;
-    grid-template-columns: 80px 80px 96px 110px 1fr 80px 80px;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 8px;
     align-items: center;
     padding: 7px 8px;
@@ -2067,9 +2043,32 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-row: 1;
   }
 
+  body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
   body[data-screen="formScreen"] #cancelEdit {
     grid-column: 1;
     grid-row: 1;
+  }
+
+  body[data-screen="formScreen"] #manageDropdowns {
+    display: block;
+    grid-column: 2;
+    grid-row: 1;
+    width: 100%;
+    background: linear-gradient(180deg, #444, #303030);
+    color: var(--text);
+    font-weight: 800;
+  }
+
+  body[data-screen="formScreen"] #discogsSearchForm {
+    grid-column: 3;
+    grid-row: 1;
+    width: 100%;
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    color: #071017;
+    font-weight: 800;
   }
 
   body[data-screen="formScreen"] .sticky-actions .primary {
@@ -2077,9 +2076,13 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-row: 1;
   }
 
+  body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) .primary {
+    grid-column: 6;
+  }
+
   body[data-screen="formScreen"] .sticky-actions::before {
     content: "Track Listing";
-    grid-column: 3;
+    grid-column: 4;
     grid-row: 1;
     min-height: 28px;
     display: grid;
@@ -2094,7 +2097,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   body[data-screen="formScreen"] .sticky-actions::after {
     content: "Release Credits";
-    grid-column: 4;
+    grid-column: 5;
     grid-row: 1;
     min-height: 28px;
     display: grid;
@@ -2105,6 +2108,47 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     background: linear-gradient(180deg, #444, #303030);
     font-size: 0.72rem;
     font-weight: 800;
+  }
+
+  body[data-screen="formScreen"] .discogs-dialog {
+    width: min(80vw, 1020px);
+    max-height: min(84dvh, 720px);
+  }
+
+  body[data-screen="formScreen"] .discogs-results {
+    gap: 10px;
+    padding: 14px 18px;
+  }
+
+  body[data-screen="formScreen"] .discogs-result {
+    min-height: 122px;
+    display: grid;
+    grid-template-columns: 112px minmax(0, 1fr);
+    gap: 14px;
+    padding: 10px 12px;
+    align-items: start;
+    font-size: 0.82rem;
+    line-height: 1.2;
+  }
+
+  body[data-screen="formScreen"] .discogs-result img {
+    width: 112px;
+    height: 92px;
+    border-radius: 4px;
+    object-fit: cover;
+  }
+
+  body[data-screen="formScreen"] .discogs-result strong {
+    font-size: 0.82rem;
+    line-height: 1.12;
+    -webkit-line-clamp: 1;
+  }
+
+  body[data-screen="formScreen"] .discogs-result-meta {
+    margin-top: 5px;
+    font-size: 0.78rem;
+    line-height: 1.24;
+    -webkit-line-clamp: 5;
   }
 
   body[data-screen="formScreen"] .landscape-format-dock button {

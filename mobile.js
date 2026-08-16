@@ -153,8 +153,6 @@ const desktopFormatInputs = {
 };
 const ipadLandscapeEditorQuery = window.matchMedia("(min-width: 768px) and (min-height: 600px) and (orientation: landscape)");
 const desktopFieldLayoutItems = [
-  "#discogsSearchForm",
-  "#manageDropdowns",
   "#artist",
   "#title",
   "#format",
@@ -181,6 +179,10 @@ const desktopFieldLayoutItems = [
   "#removeCover",
   "#remaster",
   "#notes"
+];
+const desktopActionLayoutItems = [
+  "#manageDropdowns",
+  "#discogsSearchForm"
 ];
 const desktopFieldLayoutOriginals = new Map();
 
@@ -1476,6 +1478,19 @@ function mountDesktopFieldLayout() {
     }
     host.appendChild(node);
   });
+  const actions = $(".sticky-actions");
+  if (actions) {
+    desktopActionLayoutItems.forEach((selector) => {
+      const node = $(selector);
+      if (!node) return;
+      if (!desktopFieldLayoutOriginals.has(node)) {
+        const marker = document.createComment(`desktop-action-origin-${selector}`);
+        node.parentNode.insertBefore(marker, node);
+        desktopFieldLayoutOriginals.set(node, marker);
+      }
+      actions.appendChild(node);
+    });
+  }
   host.classList.add("desktop-field-layout");
 }
 
