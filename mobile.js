@@ -152,6 +152,36 @@ const desktopFormatInputs = {
   "Flexi Disc": "Flexi Disc"
 };
 const ipadLandscapeEditorQuery = window.matchMedia("(min-width: 768px) and (min-height: 600px) and (orientation: landscape)");
+const desktopFieldLayoutItems = [
+  "#discogsSearchForm",
+  "#manageDropdowns",
+  "#artist",
+  "#title",
+  "#format",
+  "#genre",
+  "#label",
+  "#year",
+  "#catalogueNumber",
+  "#barCode",
+  "#tracks",
+  "#matrixNumber",
+  "#vinylColour",
+  "#limitedEdition",
+  "#limitedNumber",
+  "#country",
+  "#speed",
+  "#signed",
+  "#live",
+  "#value",
+  "#copies",
+  "#sealed",
+  "#promo",
+  "#loadCoverImage",
+  "#removeCover",
+  "#remaster",
+  "#notes"
+];
+const desktopFieldLayoutOriginals = new Map();
 
 function stringValue(value) {
   return value === null || value === undefined
@@ -1415,13 +1445,46 @@ function syncIpadFormLayout() {
   const sections = $$("#recordForm details");
   if (!sections.length) return;
   if (ipadLandscapeEditorQuery.matches) {
+    mountDesktopFieldLayout();
     sections.forEach((section) => {
       section.open = true;
       section.classList.remove("ipad-active-section");
     });
     return;
   }
+  restoreDesktopFieldLayout();
   activateIpadFormSection(sections.find((section) => section.classList.contains("ipad-active-section")) || sections[0]);
+}
+
+function fieldLayoutNode(selector) {
+  const input = $(selector);
+  if (!input) return null;
+  return input.closest("label") || input;
+}
+
+function mountDesktopFieldLayout() {
+  const host = $(".form-columns");
+  if (!host) return;
+  desktopFieldLayoutItems.forEach((selector) => {
+    const node = fieldLayoutNode(selector);
+    if (!node) return;
+    if (!desktopFieldLayoutOriginals.has(node)) {
+      const marker = document.createComment(`desktop-origin-${selector}`);
+      node.parentNode.insertBefore(marker, node);
+      desktopFieldLayoutOriginals.set(node, marker);
+    }
+    host.appendChild(node);
+  });
+  host.classList.add("desktop-field-layout");
+}
+
+function restoreDesktopFieldLayout() {
+  desktopFieldLayoutOriginals.forEach((marker, node) => {
+    marker.parentNode?.insertBefore(node, marker);
+    marker.remove();
+  });
+  desktopFieldLayoutOriginals.clear();
+  $(".form-columns")?.classList.remove("desktop-field-layout");
 }
 
 function activateIpadFormSection(section) {
@@ -1601,10 +1664,18 @@ function filterRecords() {
 }
 
 function renderStats() {
-  $("#statTotal").textContent = state.records.length;
-  $("#statFormats").textContent = new Set(state.records.map((record) => record.format).filter(Boolean)).size;
-  $("#statArtists").textContent = new Set(state.records.map((record) => record.artist).filter(Boolean)).size;
-  $("#statValue").textContent = state.hideCollectionValue ? "-" : formatMoney(state.records.reduce((sum, record) => sum + Number(record.value || 0), 0));
+  const total = state.records.length;
+  const formats = new Set(state.records.map((record) => record.format).filter(Boolean)).size;
+  const artists = new Set(state.records.map((record) => record.artist).filter(Boolean)).size;
+  const value = state.hideCollectionValue ? "-" : formatMoney(state.records.reduce((sum, record) => sum + Number(record.value || 0), 0));
+  $("#statTotal").textContent = total;
+  $("#statFormats").textContent = formats;
+  $("#statArtists").textContent = artists;
+  $("#statValue").textContent = value;
+  $("#desktopStatTotal").textContent = total;
+  $("#desktopStatFormats").textContent = formats;
+  $("#desktopStatArtists").textContent = artists;
+  $("#desktopStatValue").textContent = value;
 }
 
 function cardDetailRows(record) {
@@ -2567,6 +2638,12 @@ function setupEvents() {
   $("#formatTabSelect").addEventListener("change", () => setActiveFormat($("#formatTabSelect").value));
   $("#newRecordTop").addEventListener("click", newRecord);
   $("#toolsTop").addEventListener("click", () => showScreen("toolsScreen"));
+  $$("[data-desktop-action]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (button.dataset.desktopAction === "form") newRecord();
+      if (button.dataset.desktopAction === "tools") showScreen("toolsScreen");
+    });
+  });
   $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);
   $("#manageDropdowns").addEventListener("click", openDropdownManager);
   $("#scanBarcode").addEventListener("click", startBarcodeScan);

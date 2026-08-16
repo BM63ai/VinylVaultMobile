@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=53">
+    <link rel="stylesheet" href="mobile.css?v=54">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -29,6 +29,17 @@
         <div class="header-actions">
           <button id="newRecordTop" type="button" class="icon-action" aria-label="New record">+</button>
           <button id="toolsTop" type="button" class="text-action" aria-label="Load and save tools">Load / Save</button>
+        </div>
+        <nav class="desktop-rail-nav" aria-label="Desktop navigation">
+          <button type="button" data-desktop-action="form"><span>?</span>Add / Edit Release</button>
+          <button type="button" data-desktop-action="tools"><span>?</span>Import / Export</button>
+        </nav>
+        <div class="desktop-rail-stats" aria-label="Collection summary">
+          <h2>Collection</h2>
+          <div><span>Total</span><strong id="desktopStatTotal">0</strong></div>
+          <div><span>Formats</span><strong id="desktopStatFormats">0</strong></div>
+          <div><span>Artists</span><strong id="desktopStatArtists">0</strong></div>
+          <div><span>Value</span><strong id="desktopStatValue">-</strong></div>
         </div>
       </header>
 
@@ -259,6 +270,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=53"></script>
+    <script src="mobile.js?v=54"></script>
   </body>
 </html>
