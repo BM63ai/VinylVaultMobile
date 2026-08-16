@@ -62,6 +62,7 @@ const state = {
   visibleLimit: 120,
   activeFormat: "",
   selectedId: "",
+  selectedCatalogueId: "",
   editingId: "",
   pendingCoverFile: null,
   pendingCoverUrl: "",
@@ -1423,7 +1424,7 @@ function updateFormPreview() {
 function renderDesktopFormatDock() {
   const dock = $("#desktopFormatDock");
   if (!dock) return;
-  const active = currentFormCategory();
+  const active = state.activeScreen === "collectionScreen" ? state.activeFormat : currentFormCategory();
   dock.innerHTML = baseFormats.map((format) => `
     <button type="button" class="${format === active ? "active" : ""}" data-desktop-format="${escapeHtml(format)}">
       <img src="assets/format-tiles/${escapeHtml(desktopFormatTiles[format] || "album.jpg")}" alt="">
@@ -1587,6 +1588,7 @@ function refreshOptions() {
 function setActiveFormat(format) {
   state.activeFormat = format || "Albums";
   state.visibleLimit = 120;
+  state.selectedCatalogueId = "";
   showFormatNav();
   refreshOptions();
   renderCards();
@@ -1700,6 +1702,117 @@ function cardDetailRows(record) {
   ].filter(([, value]) => stringValue(value).trim() !== "");
 }
 
+function catalogueDetailRows(record) {
+  return [
+    ["Bar Code", record.barCode],
+    ["Speed", record.speed],
+    ["Signed", record.signed || "No"],
+    ["Sealed", record.sealed || "No"],
+    ["Promo", record.promo || "No"],
+    ["Remaster", record.remaster || "No"],
+    ["Live", record.live || "No"],
+    ["Tracks", record.tracks],
+    ["Copies", record.copies],
+    ["Country", record.country],
+    ["Matrix No.", record.matrixNumber],
+    ["Vinyl Colour", record.vinylColour],
+    ["Limited Edition", record.limitedEdition || "No"],
+    ["Limited No.", record.limitedNumber || record.limitedTotal ? `${formatLimitedNumber(record.limitedNumber) || "?"} of ${formatLimitedNumber(record.limitedTotal) || "?"}` : ""]
+  ];
+}
+
+function renderDesktopCollectionCatalogue() {
+  if (!state.selectedCatalogueId || !state.filtered.some((record) => record.id === state.selectedCatalogueId)) {
+    state.selectedCatalogueId = state.filtered[0]?.id || "";
+  }
+  const selected = state.filtered.find((record) => record.id === state.selectedCatalogueId) || state.filtered[0] || null;
+  $("#recordCards").innerHTML = `
+    <section class="desktop-catalogue">
+      <div class="desktop-catalogue-main">
+        <div class="desktop-catalogue-heading">
+          <div>
+            <p>Collection &gt; Format Catalogue</p>
+            <span>Format Page</span>
+            <h2>${escapeHtml(formatLabel(state.activeFormat))}</h2>
+          </div>
+          <div class="desktop-catalogue-actions">
+            <div class="desktop-catalogue-count">${state.filtered.length} ${state.filtered.length === 1 ? "record" : "records"}</div>
+            <button id="desktopCatalogueEdit" class="desktop-catalogue-edit" type="button" ${selected ? "" : "disabled"}>Edit Release</button>
+          </div>
+        </div>
+        <div class="desktop-catalogue-table-wrap">
+          <table class="desktop-catalogue-table">
+            <thead>
+              <tr>
+                <th class="catalogue-mark"></th>
+                <th>Artist</th>
+                <th>Title</th>
+                <th>Format</th>
+                <th>Genre</th>
+                <th>Release Date</th>
+                <th>Label</th>
+                <th>Catalogue Number</th>
+                <th>Tracks</th>
+                <th class="catalogue-info-col"></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${state.filtered.length ? state.filtered.map((record) => `
+                <tr class="${record.id === state.selectedCatalogueId ? "selected" : ""}" data-catalogue-id="${escapeHtml(record.id)}">
+                  <td class="catalogue-mark">${record.id === state.selectedCatalogueId ? "&gt;" : ""}</td>
+                  <td>${escapeHtml(record.artist || "Unknown artist")}</td>
+                  <td>${escapeHtml(record.title || "Untitled Release")}</td>
+                  <td>${escapeHtml(displayFormat(record.format))}</td>
+                  <td>${escapeHtml(record.genre || "-")}</td>
+                  <td>${escapeHtml(record.year || "-")}</td>
+                  <td>${escapeHtml(record.label || "-")}</td>
+                  <td>${escapeHtml(record.catalogueNumber || "-")}</td>
+                  <td>${escapeHtml(record.tracks || "-")}</td>
+                  <td><button type="button" class="catalogue-info" data-view-id="${escapeHtml(record.id)}">i</button></td>
+                </tr>
+              `).join("") : `<tr><td colspan="10" class="catalogue-empty">No records match the current search.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <aside class="desktop-catalogue-preview">
+        ${selected ? `
+          <div class="preview-title">
+            <strong>${escapeHtml(selected.artist || "Unknown artist")}</strong>
+            <span>${escapeHtml(selected.title || "Untitled Release")}</span>
+          </div>
+          <div class="preview-cover">${coverImage(selected.cover)}</div>
+          <h3>Details</h3>
+          <dl>${catalogueDetailRows(selected).map(([name, value]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value || "-")}</dd></div>`).join("")}</dl>
+        ` : `
+          <div class="preview-title">
+            <strong>No record selected</strong>
+            <span>Choose a row from the catalogue.</span>
+          </div>
+        `}
+      </aside>
+    </section>
+  `;
+  $$(".desktop-catalogue-table tbody tr[data-catalogue-id]").forEach((row) => {
+    row.addEventListener("click", () => {
+      state.selectedCatalogueId = row.dataset.catalogueId;
+      renderDesktopCollectionCatalogue();
+    });
+    row.addEventListener("dblclick", () => openDetail(row.dataset.catalogueId));
+  });
+  $$(".desktop-catalogue-table [data-view-id]").forEach((button) => {
+    button.addEventListener("click", (event) => {
+      event.stopPropagation();
+      openDetail(button.dataset.viewId);
+    });
+  });
+  const editButton = $("#desktopCatalogueEdit");
+  if (editButton) editButton.onclick = () => {
+    const record = state.records.find((item) => item.id === state.selectedCatalogueId);
+    if (record) editRecord(record.id);
+  };
+}
+
 function renderCards() {
   if (!state.activeFormat) {
     $("#collectionTools").hidden = false;
@@ -1714,6 +1827,11 @@ function renderCards() {
   filterRecords();
   $("#resultCount").textContent = `${state.filtered.length} ${state.filtered.length === 1 ? "record" : "records"}`;
   $("#resultHeading").textContent = formatLabel(state.activeFormat);
+  if (ipadLandscapeEditorQuery.matches) {
+    $("#collectionResultsHeader").hidden = true;
+    renderDesktopCollectionCatalogue();
+    return;
+  }
   const visibleRecords = state.filtered.slice(0, state.visibleLimit);
   $("#recordCards").innerHTML = state.filtered.length ? visibleRecords.map((record) => `
     <article class="record-card" data-id="${escapeHtml(record.id)}">
@@ -1834,6 +1952,7 @@ function showScreen(screenId, options = {}) {
   document.body.dataset.screen = screenId;
   $$(".screen").forEach((screen) => { screen.hidden = screen.id !== screenId; });
   $("#screenKicker").textContent = screenId === "toolsScreen" ? "Tools" : screenId === "formScreen" || screenId === "notesScreen" ? "Add / Edit" : "Collection";
+  renderDesktopFormatDock();
   window.scrollTo({ top: options.scrollTop || 0, behavior: "instant" });
   if (screenId !== "collectionScreen") showFormatNav();
   else window.setTimeout(() => {
