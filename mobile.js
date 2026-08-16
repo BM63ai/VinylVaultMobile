@@ -151,7 +151,7 @@ const desktopFormatInputs = {
   "Blu-ray": "Blu-ray",
   "Flexi Disc": "Flexi Disc"
 };
-const ipadLandscapeEditorQuery = window.matchMedia("(min-width: 1024px) and (orientation: landscape)");
+const ipadLandscapeEditorQuery = window.matchMedia("(min-width: 768px) and (min-height: 600px) and (orientation: landscape)");
 
 function stringValue(value) {
   return value === null || value === undefined

@@ -1127,7 +1127,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 }
 
-@media (min-width: 1024px) and (orientation: landscape) {
+@media (min-width: 768px) and (min-height: 600px) and (orientation: landscape) {
   :root {
     --app-width: 100vw;
     --format-nav-height: 96px;
