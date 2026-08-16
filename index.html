@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=50">
+    <link rel="stylesheet" href="mobile.css?v=51">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -174,11 +174,14 @@
               </div>
             </div>
 
+            <aside id="formPreviewPanel" class="form-preview-panel" aria-label="Release preview"></aside>
+
             <div class="sticky-actions">
               <button id="deleteRecord" class="danger" type="button">Delete</button>
               <button id="cancelEdit" type="button">Cancel</button>
               <button class="primary" type="submit">Save</button>
             </div>
+            <div id="desktopFormatDock" class="landscape-format-dock" aria-label="Format shortcuts"></div>
           </form>
         </section>
 
@@ -256,6 +259,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=50"></script>
+    <script src="mobile.js?v=51"></script>
   </body>
 </html>

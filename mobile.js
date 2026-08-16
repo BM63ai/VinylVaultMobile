@@ -123,6 +123,35 @@ const dropdownManageFields = [
   ["speed", "Speeds"],
   ["vinylColour", "Vinyl Colours"]
 ];
+const desktopFormatTiles = {
+  Albums: "album.jpg",
+  "7\"": "7.jpg",
+  "10\"": "10.jpg",
+  "12\"": "12.jpg",
+  "CD Albums": "cd.jpg",
+  "CD Singles": "cd-single.jpg",
+  Cassettes: "cassette.jpg",
+  Cassingles: "cassingle.jpg",
+  "Box Set": "boxset.jpg",
+  DVD: "dvd.jpg",
+  "Blu-ray": "bluray.jpg",
+  "Flexi Disc": "flexidisc.jpg"
+};
+const desktopFormatInputs = {
+  Albums: "Album",
+  "7\"": "7\" Single",
+  "10\"": "10\" Single",
+  "12\"": "12\" Single",
+  "CD Albums": "CD Album",
+  "CD Singles": "CD Single",
+  Cassettes: "Cassette",
+  Cassingles: "Cassingle",
+  "Box Set": "Box Set",
+  DVD: "DVD",
+  "Blu-ray": "Blu-ray",
+  "Flexi Disc": "Flexi Disc"
+};
+const ipadLandscapeEditorQuery = window.matchMedia("(min-width: 1024px) and (orientation: landscape)");
 
 function stringValue(value) {
   return value === null || value === undefined
@@ -1304,6 +1333,7 @@ function setupAccordionSections() {
   sections.forEach((section, index) => {
     section.open = index === 0;
     section.addEventListener("toggle", () => {
+      if (ipadLandscapeEditorQuery.matches) return;
       if (!section.open) return;
       sections.forEach((other) => {
         if (other !== section) other.open = false;
@@ -1321,9 +1351,86 @@ function setupAccordionSections() {
   });
 }
 
+function currentFormCategory() {
+  return formatAliases[fields.format.value] || fields.format.value || currentStoredFormat();
+}
+
+function updateFormPreview() {
+  const panel = $("#formPreviewPanel");
+  if (!panel) return;
+  const rows = [
+    ["Format", displayFormat(currentFormCategory())],
+    ["Genre", fields.genre.value],
+    ["Release Date", fields.year.value],
+    ["Label", fields.label.value],
+    ["Catalogue No.", fields.catalogueNumber.value],
+    ["Bar Code", fields.barCode.value],
+    ["Signed", fields.signed.value || "No"],
+    ["Sealed", fields.sealed.value || "No"],
+    ["Promo", fields.promo.value || "No"],
+    ["Remaster", fields.remaster.value || "No"],
+    ["Live", fields.live.value || "No"],
+    ["Tracks", fields.tracks.value],
+    ["Copies", fields.copies.value],
+    ["Country", fields.country.value],
+    ["Matrix No.", fields.matrixNumber.value],
+    ["Vinyl Colour", fields.vinylColour.value],
+    ["Limited Edition", fields.limitedEdition.value || "No"],
+    ["Limited No.", fields.limitedNumber.value || fields.limitedTotal.value ? `${fields.limitedNumber.value || "?"} of ${fields.limitedTotal.value || "?"}` : ""]
+  ];
+  panel.innerHTML = `
+    <div class="preview-title">
+      <strong>${escapeHtml(fields.artist.value || "Unknown artist")}</strong>
+      <span>${escapeHtml(fields.title.value || "Untitled Release")}</span>
+    </div>
+    <div class="preview-cover">${coverImage(state.pendingCoverUrl || state.pendingRemoteCoverUrl || fields.cover.value)}</div>
+    <h3>Details</h3>
+    <dl>${rows.map(([name, value]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value || "-")}</dd></div>`).join("")}</dl>
+  `;
+}
+
+function renderDesktopFormatDock() {
+  const dock = $("#desktopFormatDock");
+  if (!dock) return;
+  const active = currentFormCategory();
+  dock.innerHTML = baseFormats.map((format) => `
+    <button type="button" class="${format === active ? "active" : ""}" data-desktop-format="${escapeHtml(format)}">
+      <img src="assets/format-tiles/${escapeHtml(desktopFormatTiles[format] || "album.jpg")}" alt="">
+      <span>${escapeHtml(formatLabel(format))}</span>
+    </button>
+  `).join("");
+  dock.querySelectorAll("button").forEach((button) => {
+    button.addEventListener("click", () => {
+      const format = button.dataset.desktopFormat;
+      fields.format.value = desktopFormatInputs[format] || format;
+      fields.format.dispatchEvent(new Event("change", { bubbles: true }));
+      applyFormatDefaults();
+      updateFormPreview();
+      renderDesktopFormatDock();
+    });
+  });
+}
+
+function syncIpadFormLayout() {
+  const sections = $$("#recordForm details");
+  if (!sections.length) return;
+  if (ipadLandscapeEditorQuery.matches) {
+    sections.forEach((section) => {
+      section.open = true;
+      section.classList.remove("ipad-active-section");
+    });
+    return;
+  }
+  activateIpadFormSection(sections.find((section) => section.classList.contains("ipad-active-section")) || sections[0]);
+}
+
 function activateIpadFormSection(section) {
   const sections = $$("#recordForm details");
   if (!section) section = sections[0];
+  if (ipadLandscapeEditorQuery.matches) {
+    syncIpadFormLayout();
+    return;
+  }
   sections.forEach((item) => {
     const active = item === section;
     item.open = active;
@@ -1771,10 +1878,14 @@ function setForm(record = {}) {
   $("#formMode").textContent = record.id ? "Edit Record" : "Add Record";
   $("#formTitle").textContent = record.id ? `${normalized.artist || "Unknown artist"} - ${normalized.title || "Untitled Release"}` : "Release Details";
   activateIpadFormSection($$("#recordForm details")[0]);
+  syncIpadFormLayout();
+  updateFormPreview();
+  renderDesktopFormatDock();
 }
 
 function updateCoverPreview() {
   $("#formCoverPreview").innerHTML = coverImage(state.pendingCoverUrl || state.pendingRemoteCoverUrl || fields.cover.value);
+  updateFormPreview();
 }
 
 async function finishBarcodeScan(value) {
@@ -2446,6 +2557,11 @@ function setupEvents() {
   setupMobileCombos();
   setupAccordionSections();
   setupIpadFormSections();
+  if (ipadLandscapeEditorQuery.addEventListener) {
+    ipadLandscapeEditorQuery.addEventListener("change", syncIpadFormLayout);
+  } else if (ipadLandscapeEditorQuery.addListener) {
+    ipadLandscapeEditorQuery.addListener(syncIpadFormLayout);
+  }
   $("#formatTabSelect").addEventListener("change", () => setActiveFormat($("#formatTabSelect").value));
   $("#newRecordTop").addEventListener("click", newRecord);
   $("#toolsTop").addEventListener("click", () => showScreen("toolsScreen"));
@@ -2453,6 +2569,14 @@ function setupEvents() {
   $("#manageDropdowns").addEventListener("click", openDropdownManager);
   $("#scanBarcode").addEventListener("click", startBarcodeScan);
   fields.barCode.addEventListener("keydown", handleBarcodeScannerKey);
+  $("#recordForm").addEventListener("input", () => {
+    updateFormPreview();
+    renderDesktopFormatDock();
+  });
+  $("#recordForm").addEventListener("change", () => {
+    updateFormPreview();
+    renderDesktopFormatDock();
+  });
   $("#recordForm").addEventListener("submit", saveForm);
   $("#cancelEdit").addEventListener("click", () => state.selectedId ? showScreen("detailScreen") : showScreen("collectionScreen"));
   $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => {

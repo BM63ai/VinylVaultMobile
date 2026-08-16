@@ -566,6 +566,10 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
 .form-section-nav {
   display: none;
 }
+.form-preview-panel,
+.landscape-format-dock {
+  display: none;
+}
 .form-column {
   display: grid;
   align-content: start;
@@ -1120,6 +1124,336 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .discogs-result img {
     width: 136px;
     height: 136px;
+  }
+}
+
+@media (min-width: 1024px) and (orientation: landscape) {
+  :root {
+    --app-width: 100vw;
+    --format-nav-height: 96px;
+  }
+
+  body[data-screen="formScreen"] {
+    overflow: hidden;
+  }
+
+  body[data-screen="formScreen"] .mobile-app {
+    width: 100vw;
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: 190px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    margin: 0;
+    padding-bottom: 0;
+    overflow: hidden;
+  }
+
+  body[data-screen="formScreen"] .app-header {
+    position: static;
+    grid-column: 1;
+    grid-row: 1;
+    height: 100dvh;
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-auto-rows: max-content;
+    align-content: start;
+    gap: 18px;
+    padding: 18px 12px;
+    border-right: 1px solid rgba(216, 171, 90, 0.22);
+    border-bottom: 0;
+    background: linear-gradient(180deg, #101820, #080d12);
+  }
+
+  body[data-screen="formScreen"] .app-logo {
+    width: 132px;
+    height: 132px;
+    justify-self: center;
+  }
+
+  body[data-screen="formScreen"] .app-header h1 {
+    text-align: center;
+    font-size: 1.25rem;
+  }
+
+  body[data-screen="formScreen"] .app-header p {
+    text-align: center;
+  }
+
+  body[data-screen="formScreen"] .header-actions {
+    display: grid;
+    gap: 10px;
+  }
+
+  body[data-screen="formScreen"] .header-actions .icon-action,
+  body[data-screen="formScreen"] .header-actions .text-action {
+    width: 100%;
+    min-width: 0;
+  }
+
+  body[data-screen="formScreen"] .app-main {
+    grid-column: 2;
+    grid-row: 1;
+    height: 100dvh;
+    overflow: hidden;
+    padding: 14px 16px calc(var(--format-nav-height) + 12px);
+  }
+
+  body[data-screen="formScreen"] .record-form {
+    height: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 250px;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    gap: 12px 14px;
+  }
+
+  body[data-screen="formScreen"] .form-title-row {
+    grid-column: 1 / -1;
+    min-height: 44px;
+    align-items: end;
+    padding: 0;
+  }
+
+  body[data-screen="formScreen"] .form-title-row h2 {
+    font-size: 1.55rem;
+    line-height: 1.05;
+  }
+
+  body[data-screen="formScreen"] .form-section-nav {
+    display: none;
+  }
+
+  body[data-screen="formScreen"] .form-columns {
+    grid-column: 1;
+    grid-row: 2;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    overflow-y: auto;
+    padding: 12px;
+    border: 1px solid rgba(216, 171, 90, 0.16);
+    border-radius: 8px;
+    background: linear-gradient(180deg, rgba(255,255,255,0.045), rgba(255,255,255,0.018)), var(--panel);
+  }
+
+  body[data-screen="formScreen"] .form-column {
+    display: grid;
+    align-content: start;
+    gap: 10px;
+  }
+
+  body[data-screen="formScreen"] .record-form details,
+  body[data-screen="formScreen"] .record-form details.ipad-active-section {
+    display: block;
+    min-width: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  body[data-screen="formScreen"] summary {
+    min-height: 26px;
+    padding: 0 0 6px;
+    color: var(--gold);
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  body[data-screen="formScreen"] details > .form-grid,
+  body[data-screen="formScreen"] .cover-edit,
+  body[data-screen="formScreen"] .track-editor,
+  body[data-screen="formScreen"] .credits-editor {
+    padding: 0;
+  }
+
+  body[data-screen="formScreen"] .form-grid,
+  body[data-screen="formScreen"] .cover-edit,
+  body[data-screen="formScreen"] .track-editor,
+  body[data-screen="formScreen"] .credits-editor {
+    gap: 7px;
+  }
+
+  body[data-screen="formScreen"] .field {
+    gap: 3px;
+  }
+
+  body[data-screen="formScreen"] input,
+  body[data-screen="formScreen"] select,
+  body[data-screen="formScreen"] textarea,
+  body[data-screen="formScreen"] button {
+    min-height: 34px;
+    padding: 7px 9px;
+    font-size: 0.82rem;
+  }
+
+  body[data-screen="formScreen"] .combo-field {
+    grid-template-columns: minmax(0, 1fr) 36px;
+    gap: 5px;
+  }
+
+  body[data-screen="formScreen"] .combo-toggle {
+    min-height: 34px;
+    padding: 0;
+  }
+
+  body[data-screen="formScreen"] .track-card {
+    padding: 8px;
+  }
+
+  body[data-screen="formScreen"] .track-fields {
+    grid-template-columns: 58px 66px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  body[data-screen="formScreen"] .track-actions {
+    padding: 8px 0 0;
+  }
+
+  body[data-screen="formScreen"] .cover-preview {
+    width: 116px;
+    max-width: 116px;
+  }
+
+  body[data-screen="formScreen"] .form-preview-panel {
+    grid-column: 2;
+    grid-row: 2;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    gap: 10px;
+    overflow: hidden;
+    padding: 14px 12px;
+    border: 1px solid rgba(216, 171, 90, 0.16);
+    border-radius: 8px;
+    background: radial-gradient(circle at 50% 10%, rgba(216, 171, 90, 0.18), transparent 28%), var(--panel);
+  }
+
+  .preview-title {
+    display: grid;
+    gap: 3px;
+    text-align: center;
+  }
+
+  .preview-title strong {
+    color: var(--gold-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .preview-title span {
+    color: var(--blue);
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .preview-cover {
+    width: 132px;
+    aspect-ratio: 1;
+    justify-self: center;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    background: #05080c;
+  }
+
+  .preview-cover img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .form-preview-panel h3 {
+    font-size: 0.95rem;
+  }
+
+  .form-preview-panel dl {
+    min-height: 0;
+    overflow-y: auto;
+    margin: 0;
+    background: rgba(255,255,255,0.08);
+  }
+
+  .form-preview-panel dl div {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 8px;
+    padding: 6px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 0.76rem;
+  }
+
+  .form-preview-panel dt {
+    color: var(--muted);
+  }
+
+  .form-preview-panel dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-weight: 700;
+  }
+
+  body[data-screen="formScreen"] .sticky-actions {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    width: 100%;
+    grid-template-columns: 112px 112px 112px 1fr 112px;
+    align-items: center;
+    padding: 8px;
+  }
+
+  body[data-screen="formScreen"] .sticky-actions .danger {
+    grid-column: 1;
+  }
+
+  body[data-screen="formScreen"] #cancelEdit {
+    grid-column: 2;
+  }
+
+  body[data-screen="formScreen"] .sticky-actions .primary {
+    grid-column: 5;
+  }
+
+  .landscape-format-dock {
+    position: fixed;
+    left: 190px;
+    right: 0;
+    bottom: 0;
+    z-index: 35;
+    height: var(--format-nav-height);
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(216, 171, 90, 0.22);
+    background: rgba(7, 10, 14, 0.98);
+  }
+
+  .landscape-format-dock button {
+    width: 70px;
+    min-height: 76px;
+    display: grid;
+    grid-template-rows: 1fr auto;
+    gap: 2px;
+    padding: 5px;
+    color: var(--gold-soft);
+    font-size: 0.62rem;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  .landscape-format-dock button.active {
+    border-color: var(--gold-soft);
+    box-shadow: 0 0 0 1px rgba(243, 201, 120, 0.28) inset;
+  }
+
+  .landscape-format-dock img {
+    width: 100%;
+    min-width: 0;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border-radius: 5px;
   }
 }
 
