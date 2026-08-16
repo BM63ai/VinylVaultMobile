@@ -1250,7 +1250,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
-    overflow-y: auto;
+    overflow: hidden;
+    overscroll-behavior: none;
     padding: 12px;
     border: 1px solid rgba(216, 171, 90, 0.16);
     border-radius: 8px;
@@ -1390,7 +1391,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   .form-preview-panel dl {
     min-height: 0;
-    overflow-y: auto;
+    overflow: hidden;
+    overscroll-behavior: none;
     margin: 0;
     background: rgba(255,255,255,0.08);
   }
@@ -1752,7 +1754,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-rows: min-content;
     gap: 9px 8px;
-    overflow-y: auto;
+    overflow: hidden;
+    overscroll-behavior: none;
     padding: 38px 10px 10px;
     border: 1px solid rgba(216, 171, 90, 0.16);
     border-radius: 7px;
@@ -1846,8 +1849,15 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   body[data-screen="formScreen"] #removeCover {
-    background: linear-gradient(180deg, #b8515b, #87313b);
+    background: linear-gradient(180deg, #182431, #111a24);
     font-weight: 800;
+  }
+
+  body[data-screen="formScreen"] button,
+  body[data-screen="formScreen"] .sticky-actions button {
+    color: var(--text);
+    border-color: var(--line);
+    background: linear-gradient(180deg, #182431, #111a24);
   }
 
   body[data-screen="formScreen"] .form-column:first-child details:nth-of-type(3) label:first-child {
@@ -2062,8 +2072,6 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-column: 2;
     grid-row: 1;
     width: 100%;
-    background: linear-gradient(180deg, #444, #303030);
-    color: var(--text);
     font-weight: 800;
   }
 
@@ -2071,8 +2079,6 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-column: 3;
     grid-row: 1;
     width: 100%;
-    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
-    color: #071017;
     font-weight: 800;
   }
 
@@ -2095,7 +2101,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     border: 1px solid var(--line);
     border-radius: 3px;
     color: var(--text);
-    background: linear-gradient(180deg, #444, #303030);
+    background: linear-gradient(180deg, #182431, #111a24);
     font-size: 0.72rem;
     font-weight: 800;
   }
@@ -2110,9 +2116,17 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     border: 1px solid var(--line);
     border-radius: 3px;
     color: var(--text);
-    background: linear-gradient(180deg, #444, #303030);
+    background: linear-gradient(180deg, #182431, #111a24);
     font-size: 0.72rem;
     font-weight: 800;
+  }
+
+  body[data-screen="formScreen"] button:active,
+  body[data-screen="formScreen"] .sticky-actions:active::before,
+  body[data-screen="formScreen"] .sticky-actions:active::after {
+    border-color: var(--gold-soft);
+    background: linear-gradient(180deg, var(--gold-soft), var(--gold));
+    color: #071017;
   }
 
   body[data-screen="formScreen"] .discogs-dialog {

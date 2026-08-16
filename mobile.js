@@ -1433,11 +1433,9 @@ function renderDesktopFormatDock() {
   dock.querySelectorAll("button").forEach((button) => {
     button.addEventListener("click", () => {
       const format = button.dataset.desktopFormat;
-      fields.format.value = desktopFormatInputs[format] || format;
-      fields.format.dispatchEvent(new Event("change", { bubbles: true }));
-      applyFormatDefaults();
-      updateFormPreview();
-      renderDesktopFormatDock();
+      setActiveFormat(format);
+      showScreen("collectionScreen");
+      window.scrollTo({ top: 0, behavior: "instant" });
     });
   });
 }
