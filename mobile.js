@@ -1747,12 +1747,9 @@ function renderDesktopCollectionCatalogue() {
                 <th class="catalogue-mark"></th>
                 <th>Artist</th>
                 <th>Title</th>
-                <th>Format</th>
-                <th>Genre</th>
                 <th>Release Date</th>
                 <th>Label</th>
                 <th>Catalogue Number</th>
-                <th>Tracks</th>
                 <th class="catalogue-info-col"></th>
               </tr>
             </thead>
@@ -1762,15 +1759,12 @@ function renderDesktopCollectionCatalogue() {
                   <td class="catalogue-mark">${record.id === state.selectedCatalogueId ? "&gt;" : ""}</td>
                   <td>${escapeHtml(record.artist || "Unknown artist")}</td>
                   <td>${escapeHtml(record.title || "Untitled Release")}</td>
-                  <td>${escapeHtml(displayFormat(record.format))}</td>
-                  <td>${escapeHtml(record.genre || "-")}</td>
                   <td>${escapeHtml(record.year || "-")}</td>
                   <td>${escapeHtml(record.label || "-")}</td>
                   <td>${escapeHtml(record.catalogueNumber || "-")}</td>
-                  <td>${escapeHtml(record.tracks || "-")}</td>
                   <td><button type="button" class="catalogue-info" data-view-id="${escapeHtml(record.id)}">i</button></td>
                 </tr>
-              `).join("") : `<tr><td colspan="10" class="catalogue-empty">No records match the current search.</td></tr>`}
+              `).join("") : `<tr><td colspan="7" class="catalogue-empty">No records match the current search.</td></tr>`}
             </tbody>
           </table>
         </div>
