@@ -1933,6 +1933,15 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   body[data-screen="formScreen"] label:has(#limitedNumber) {
     grid-column: 2;
     grid-row: 6;
+    width: calc(50% - 5px);
+    justify-self: start;
+  }
+
+  body[data-screen="formScreen"] label:has(#limitedTotal) {
+    grid-column: 2;
+    grid-row: 6;
+    width: calc(50% - 5px);
+    justify-self: end;
   }
 
   body[data-screen="formScreen"] label:has(#country) {

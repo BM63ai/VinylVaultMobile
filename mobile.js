@@ -168,6 +168,7 @@ const desktopFieldLayoutItems = [
   "#vinylColour",
   "#limitedEdition",
   "#limitedNumber",
+  "#limitedTotal",
   "#country",
   "#speed",
   "#signed",
@@ -2859,6 +2860,9 @@ async function init() {
     }
   }
   renderAll();
+  if (window.matchMedia("(min-width: 1024px) and (orientation: landscape)").matches) {
+    newRecord();
+  }
   resetFormatNavScrollState();
 }
 
