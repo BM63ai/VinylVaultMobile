@@ -1732,6 +1732,10 @@ function renderDesktopCollectionCatalogue() {
           </div>
           <div class="desktop-catalogue-actions">
             <div class="desktop-catalogue-count">${state.filtered.length} ${state.filtered.length === 1 ? "record" : "records"}</div>
+            <label class="desktop-catalogue-search">
+              <span>Search</span>
+              <input id="desktopCatalogueSearch" type="search" value="${escapeHtml($("#searchInput").value)}" placeholder="Artist, title, label, catalogue no.">
+            </label>
             <button id="desktopCatalogueEdit" class="desktop-catalogue-edit" type="button" ${selected ? "" : "disabled"}>Edit Release</button>
           </div>
         </div>
@@ -1798,6 +1802,18 @@ function renderDesktopCollectionCatalogue() {
     const record = state.records.find((item) => item.id === state.selectedCatalogueId);
     if (record) editRecord(record.id);
   };
+  const catalogueSearch = $("#desktopCatalogueSearch");
+  if (catalogueSearch) catalogueSearch.addEventListener("input", () => {
+    const nextQuery = catalogueSearch.value;
+    $("#searchInput").value = nextQuery;
+    state.visibleLimit = 120;
+    renderCards();
+    const restoredSearch = $("#desktopCatalogueSearch");
+    if (restoredSearch) {
+      restoredSearch.focus({ preventScroll: true });
+      restoredSearch.setSelectionRange(nextQuery.length, nextQuery.length);
+    }
+  });
 }
 
 function renderCards() {
