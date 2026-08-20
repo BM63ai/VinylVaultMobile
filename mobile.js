@@ -1396,7 +1396,6 @@ function updateFormPreview() {
     ["Release Date", fields.year.value],
     ["Label", fields.label.value],
     ["Catalogue No.", fields.catalogueNumber.value],
-    ["Bar Code", fields.barCode.value],
     ["Signed", fields.signed.value || "No"],
     ["Sealed", fields.sealed.value || "No"],
     ["Promo", fields.promo.value || "No"],
@@ -1405,7 +1404,6 @@ function updateFormPreview() {
     ["Tracks", fields.tracks.value],
     ["Copies", fields.copies.value],
     ["Country", fields.country.value],
-    ["Matrix No.", fields.matrixNumber.value],
     ["Vinyl Colour", fields.vinylColour.value],
     ["Limited Edition", fields.limitedEdition.value || "No"],
     ["Limited No.", fields.limitedNumber.value || fields.limitedTotal.value ? `${fields.limitedNumber.value || "?"} of ${fields.limitedTotal.value || "?"}` : ""]
@@ -1704,7 +1702,6 @@ function cardDetailRows(record) {
 
 function catalogueDetailRows(record) {
   return [
-    ["Bar Code", record.barCode],
     ["Speed", record.speed],
     ["Signed", record.signed || "No"],
     ["Sealed", record.sealed || "No"],
@@ -1714,7 +1711,6 @@ function catalogueDetailRows(record) {
     ["Tracks", record.tracks],
     ["Copies", record.copies],
     ["Country", record.country],
-    ["Matrix No.", record.matrixNumber],
     ["Vinyl Colour", record.vinylColour],
     ["Limited Edition", record.limitedEdition || "No"],
     ["Limited No.", record.limitedNumber || record.limitedTotal ? `${formatLimitedNumber(record.limitedNumber) || "?"} of ${formatLimitedNumber(record.limitedTotal) || "?"}` : ""]
@@ -1744,7 +1740,6 @@ function renderDesktopCollectionCatalogue() {
           <table class="desktop-catalogue-table">
             <thead>
               <tr>
-                <th class="catalogue-mark"></th>
                 <th>Artist</th>
                 <th>Title</th>
                 <th>Release Date</th>
@@ -1756,7 +1751,6 @@ function renderDesktopCollectionCatalogue() {
             <tbody>
               ${state.filtered.length ? state.filtered.map((record) => `
                 <tr class="${record.id === state.selectedCatalogueId ? "selected" : ""}" data-catalogue-id="${escapeHtml(record.id)}">
-                  <td class="catalogue-mark">${record.id === state.selectedCatalogueId ? "&gt;" : ""}</td>
                   <td>${escapeHtml(record.artist || "Unknown artist")}</td>
                   <td>${escapeHtml(record.title || "Untitled Release")}</td>
                   <td>${escapeHtml(record.year || "-")}</td>
@@ -1764,7 +1758,7 @@ function renderDesktopCollectionCatalogue() {
                   <td>${escapeHtml(record.catalogueNumber || "-")}</td>
                   <td><button type="button" class="catalogue-info" data-view-id="${escapeHtml(record.id)}">i</button></td>
                 </tr>
-              `).join("") : `<tr><td colspan="7" class="catalogue-empty">No records match the current search.</td></tr>`}
+              `).join("") : `<tr><td colspan="6" class="catalogue-empty">No records match the current search.</td></tr>`}
             </tbody>
           </table>
         </div>
