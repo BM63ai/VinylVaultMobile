@@ -178,11 +178,10 @@ const desktopFieldLayoutItems = [
   "#promo",
   "#loadCoverImage",
   "#removeCover",
-  "#remaster"
-];
-const desktopActionLayoutItems = [
+  "#remaster",
   "#discogsSearchForm"
 ];
+const desktopActionLayoutItems = [];
 const desktopFieldLayoutOriginals = new Map();
 
 function stringValue(value) {

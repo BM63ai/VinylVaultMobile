@@ -2330,9 +2330,12 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   body[data-screen="formScreen"] #discogsSearchForm {
-    grid-column: 3;
-    grid-row: 1;
-    width: 100%;
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 3;
+    width: 150px;
+    min-height: 28px;
     font-weight: 800;
   }
 
@@ -2440,11 +2443,30 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 }
 
 @media (min-width: 1024px) and (max-width: 1139px) and (orientation: landscape) {
+  body[data-screen="collectionScreen"] #collectionTools {
+    top: 58px;
+    right: calc(var(--desktop-preview-width) + 32px);
+    width: 300px;
+  }
+
+  body[data-screen="collectionScreen"] .desktop-catalogue-main {
+    grid-template-rows: 88px minmax(0, 1fr);
+  }
+
+  body[data-screen="collectionScreen"] .desktop-catalogue-heading {
+    align-items: stretch;
+    padding-top: 10px;
+  }
+
+  body[data-screen="collectionScreen"] .desktop-catalogue-actions {
+    align-self: end;
+  }
+
   body[data-screen="collectionScreen"] .desktop-catalogue-table th,
   body[data-screen="collectionScreen"] .desktop-catalogue-table td {
-    padding-top: 6px;
-    padding-bottom: 6px;
-    line-height: 1.35;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    line-height: 1.45;
     vertical-align: middle;
   }
 
@@ -2456,12 +2478,45 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-column: 1;
     grid-row: 2;
     align-self: end;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
     width: calc(100% - 20px);
     margin: 0 10px 10px;
     border: 1px solid rgba(216, 171, 90, 0.2);
     border-radius: 6px;
     background: rgba(7, 10, 14, 0.92);
     box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.22);
+  }
+
+  body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  body[data-screen="formScreen"] #cancelEdit {
+    grid-column: 1;
+  }
+
+  body[data-screen="formScreen"] #openNotes {
+    grid-column: 2;
+  }
+
+  body[data-screen="formScreen"] .sticky-actions::before {
+    grid-column: 3;
+  }
+
+  body[data-screen="formScreen"] .sticky-actions::after {
+    grid-column: 4;
+  }
+
+  body[data-screen="formScreen"] .sticky-actions .danger {
+    grid-column: 5;
+  }
+
+  body[data-screen="formScreen"] .sticky-actions .primary {
+    grid-column: 6;
+  }
+
+  body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) .primary {
+    grid-column: 5;
   }
 }
 
