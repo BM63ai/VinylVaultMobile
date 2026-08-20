@@ -1668,6 +1668,10 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     box-shadow: none;
   }
 
+  body[data-screen="collectionScreen"]:has(.desktop-catalogue) #collectionTools {
+    display: none;
+  }
+
   body[data-screen="collectionScreen"] #collectionTools .field {
     gap: 3px;
   }
@@ -1949,6 +1953,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   body[data-screen="collectionScreen"] .format-tabs,
   body[data-screen="formScreen"] .landscape-format-dock {
+    width: max-content;
     max-width: 980px;
     margin: 0 auto;
     grid-template-columns: repeat(12, 64px);
@@ -1997,7 +2002,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     overflow: hidden;
     display: grid;
     grid-template-columns: minmax(0, 1fr) var(--desktop-preview-width);
-    grid-template-rows: 48px minmax(0, 1fr) 42px;
+    grid-template-rows: 48px minmax(360px, max-content) 42px;
+    align-content: start;
     gap: 10px;
   }
 
@@ -2293,7 +2299,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   body[data-screen="formScreen"] .form-preview-panel {
     grid-column: 2;
-    grid-row: 2 / 4;
+    grid-row: 2;
+    align-self: stretch;
     min-height: 0;
     display: grid;
     grid-template-rows: auto auto auto minmax(0, 1fr);
