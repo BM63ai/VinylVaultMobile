@@ -1,12 +1,12 @@
-const CACHE_NAME = "vinyl-vault-mobile-v66";
+const CACHE_NAME = "vinyl-vault-mobile-v68";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./mobile.html",
   "./mobile.css",
-  "./mobile.css?v=66",
+  "./mobile.css?v=68",
   "./mobile.js",
-  "./mobile.js?v=66",
+  "./mobile.js?v=68",
   "./assets/format-tiles/album.jpg",
   "./assets/format-tiles/7.jpg",
   "./assets/format-tiles/10.jpg",
