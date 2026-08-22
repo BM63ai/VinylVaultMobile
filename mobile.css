@@ -2609,6 +2609,126 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 }
 
+/* iPad Air 13-inch only: fill Release Details cleanly without changing other layouts. */
+@media (min-width: 1180px) and (max-width: 2200px) and (orientation: landscape) {
+  html.is-ipad-device body[data-screen="formScreen"] .record-form {
+    grid-template-rows: 48px minmax(0, 1fr) 42px;
+    align-content: stretch;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .form-columns {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: 0 repeat(8, minmax(44px, 1fr));
+    grid-auto-rows: minmax(44px, 1fr);
+    align-content: stretch;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .form-columns .field {
+    align-self: stretch;
+    grid-template-rows: auto minmax(28px, 1fr);
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .form-columns .field > input,
+  html.is-ipad-device body[data-screen="formScreen"] .form-columns .field > select,
+  html.is-ipad-device body[data-screen="formScreen"] .form-columns .field > .combo-field {
+    height: 100%;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#artist) {
+    grid-column: 1 / 4;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#title) {
+    grid-column: 4 / 7;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#format),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#year),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#tracks),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#limitedEdition),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#speed),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#value),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#promo) {
+    grid-column: 1 / 3;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#genre),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#catalogueNumber),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#matrixNumber),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#signed),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#copies) {
+    grid-column: 3 / 5;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#label),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#barCode),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#vinylColour),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#country),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#live),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#sealed),
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#remaster) {
+    grid-column: 5 / 7;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#limitedNumber) {
+    grid-column: 3 / 4;
+    width: 100%;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] label:has(#limitedTotal) {
+    grid-column: 4 / 5;
+    width: 100%;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] #loadCoverImage {
+    grid-column: 3 / 4;
+    width: 100%;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] #removeCover {
+    grid-column: 4 / 5;
+    width: 100%;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 6px;
+    padding: 6px;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] #cancelEdit {
+    grid-column: 1;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] #openNotes {
+    grid-column: 2;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions::before {
+    grid-column: 3;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions::after {
+    grid-column: 4;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions .danger {
+    grid-column: 5;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions .primary {
+    grid-column: 6;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) .primary {
+    grid-column: 5;
+  }
+}
+
 @media (max-width: 340px) {
   :root { --format-nav-height: 292px; }
   .app-header { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 9px; padding-left: 10px; padding-right: 10px; }
