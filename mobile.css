@@ -2555,7 +2555,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 }
 
 /* iPad Air 13-inch only: full-width catalogue with a stable preview panel. */
-@media (min-width: 1180px) and (max-width: 1400px) and (orientation: landscape) {
+@media (min-width: 1180px) and (max-width: 2200px) and (orientation: landscape) {
   html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .mobile-app {
     grid-template-columns: minmax(0, 1fr);
   }
