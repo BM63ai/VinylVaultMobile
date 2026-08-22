@@ -2574,24 +2574,25 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-preview {
-    grid-template-rows: 68px 140px 28px minmax(0, 1fr);
+    grid-template-rows: 112px 140px 28px minmax(0, 1fr);
     gap: 12px;
   }
 
   html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-preview .preview-title {
-    min-height: 68px;
+    min-height: 112px;
     display: grid;
-    grid-template-rows: repeat(2, minmax(0, 1fr));
-    align-items: center;
-    overflow: hidden;
+    grid-template-rows: auto auto;
+    align-content: start;
+    gap: 10px;
+    padding-top: 4px;
   }
 
   html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-preview .preview-title strong,
   html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-preview .preview-title span {
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    overflow-wrap: anywhere;
+    white-space: normal;
+    line-height: 1.2;
   }
 
   html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-preview .preview-cover {
