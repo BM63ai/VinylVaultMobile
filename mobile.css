@@ -2727,6 +2727,33 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   html.is-ipad-device body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) .primary {
     grid-column: 5;
   }
+
+  html.is-ipad-device body[data-screen="formScreen"] .landscape-format-dock {
+    left: calc(var(--desktop-rail-width) + 20px);
+    right: calc(var(--desktop-preview-width) + 30px);
+    width: auto;
+    max-width: none;
+    margin: 0;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    justify-content: stretch;
+    gap: 6px;
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .landscape-format-dock button {
+    width: 100%;
+    min-width: 0;
+    min-height: 74px;
+    grid-template-rows: 48px auto;
+    padding: 5px 3px;
+    font-size: 0.6rem;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .landscape-format-dock img {
+    width: 48px;
+    height: 48px;
+  }
 }
 
 @media (max-width: 340px) {
