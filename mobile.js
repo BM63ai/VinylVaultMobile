@@ -153,6 +153,8 @@ const desktopFormatInputs = {
   "Flexi Disc": "Flexi Disc"
 };
 const ipadLandscapeEditorQuery = window.matchMedia("(min-width: 768px) and (min-height: 600px) and (orientation: landscape)");
+const isIPadDevice = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+document.documentElement.classList.toggle("is-ipad-device", isIPadDevice);
 const desktopFieldLayoutItems = [
   "#artist",
   "#title",
@@ -1817,6 +1819,7 @@ function renderDesktopCollectionCatalogue() {
 }
 
 function renderCards() {
+  document.body.classList.toggle("catalogue-layout", Boolean(state.activeFormat && ipadLandscapeEditorQuery.matches));
   if (!state.activeFormat) {
     $("#collectionTools").hidden = false;
     $("#collectionResultsHeader").hidden = true;
