@@ -155,6 +155,13 @@ const desktopFormatInputs = {
 const ipadLandscapeEditorQuery = window.matchMedia("(min-width: 768px) and (min-height: 600px) and (orientation: landscape)");
 const isIPadDevice = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 document.documentElement.classList.toggle("is-ipad-device", isIPadDevice);
+if (isIPadDevice) {
+  const viewport = document.querySelector('meta[name="viewport"]');
+  viewport?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
+  ["gesturestart", "gesturechange", "gestureend"].forEach((eventName) => {
+    document.addEventListener(eventName, (event) => event.preventDefault(), { passive: false });
+  });
+}
 const desktopFieldLayoutItems = [
   "#artist",
   "#title",

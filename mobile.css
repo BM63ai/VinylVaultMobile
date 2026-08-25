@@ -2779,6 +2779,25 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 }
 
+/* iPads only: remove the desktop rail on format catalogue pages. */
+@media (min-width: 1024px) and (orientation: landscape) {
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .mobile-app {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .app-header {
+    display: none;
+  }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .app-main {
+    grid-column: 1;
+  }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .format-nav {
+    left: 0;
+  }
+}
+
 @media (max-width: 340px) {
   :root { --format-nav-height: 292px; }
   .app-header { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 9px; padding-left: 10px; padding-right: 10px; }
