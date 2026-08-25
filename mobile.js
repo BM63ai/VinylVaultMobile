@@ -1528,6 +1528,8 @@ function openFormEditorSection(summaryText) {
     item.querySelector("summary")?.textContent?.trim() === summaryText
   );
   if (!section) return;
+  if (summaryText === "Track Listing") section.dataset.editorSnapshot = JSON.stringify(readTrackEditor());
+  if (summaryText === "Release Credits") section.dataset.editorSnapshot = JSON.stringify(readCreditsEditor());
   if (ipadLandscapeEditorQuery.matches) {
     $$("#recordForm details").forEach((item) => item.classList.remove("ipad-editor-panel"));
     section.classList.add("ipad-editor-panel");
@@ -1543,6 +1545,25 @@ function openFormEditorSection(summaryText) {
   }
   activateIpadFormSection(section);
   requestAnimationFrame(() => section.scrollIntoView({ behavior: "smooth", block: "start" }));
+}
+
+function closeFormEditorSection(summaryText, restore = false) {
+  const section = $$("#recordForm details").find((item) =>
+    item.querySelector("summary")?.textContent?.trim() === summaryText
+  );
+  if (!section) return;
+  if (restore && section.dataset.editorSnapshot) {
+    const snapshot = JSON.parse(section.dataset.editorSnapshot);
+    if (summaryText === "Track Listing") renderTrackEditor(snapshot);
+    if (summaryText === "Release Credits") renderCreditsEditor(snapshot);
+  }
+  section.classList.remove("ipad-editor-panel");
+  section.open = false;
+  delete section.dataset.editorSnapshot;
+}
+
+function submitEditorRecord() {
+  $("#recordForm").requestSubmit();
 }
 
 function setupIpadFormSections() {
@@ -2812,13 +2833,25 @@ function setupEvents() {
   });
   $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);
   $("#manageDropdowns").addEventListener("click", openDropdownManager);
-  $("#openNotes").addEventListener("click", () => showScreen("notesScreen"));
+  let notesSnapshot = null;
+  $("#openNotes").addEventListener("click", () => {
+    notesSnapshot = { notes: fields.notes.value, releaseInfo: fields.releaseInfo.value };
+    showScreen("notesScreen");
+  });
   $("#openTrackListing").addEventListener("click", () => openFormEditorSection("Track Listing"));
   $("#openReleaseCredits").addEventListener("click", () => openFormEditorSection("Release Credits"));
-  $("#doneNotes").addEventListener("click", () => {
-    updateFormPreview();
+  $("#cancelNotes").addEventListener("click", () => {
+    if (notesSnapshot) {
+      fields.notes.value = notesSnapshot.notes;
+      fields.releaseInfo.value = notesSnapshot.releaseInfo;
+    }
     showScreen("formScreen");
   });
+  $("#saveNotes").addEventListener("click", submitEditorRecord);
+  $("#cancelTrackListing").addEventListener("click", () => closeFormEditorSection("Track Listing", true));
+  $("#saveTrackListing").addEventListener("click", submitEditorRecord);
+  $("#cancelReleaseCredits").addEventListener("click", () => closeFormEditorSection("Release Credits", true));
+  $("#saveReleaseCredits").addEventListener("click", submitEditorRecord);
   [fields.notes, fields.releaseInfo].forEach((field) => {
     field.addEventListener("input", updateFormPreview);
     field.addEventListener("change", updateFormPreview);

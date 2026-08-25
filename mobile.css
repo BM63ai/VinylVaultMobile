@@ -307,9 +307,14 @@ body.format-nav-hidden[data-screen="collectionScreen"] .format-nav {
 #notesScreen textarea {
   line-height: 1.35;
 }
-#notesScreen #doneNotes {
+.section-editor-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 10px;
+}
+.section-editor-actions button {
   width: 100%;
-  margin-top: 8px;
 }
 #toolsScreen #saveDiscogsToken {
   min-height: 40px;
@@ -2083,7 +2088,9 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   body[data-screen="formScreen"] .form-column:first-child details:nth-of-type(2) .track-editor,
   body[data-screen="formScreen"] .form-column:first-child details:nth-of-type(2) .track-actions,
-  body[data-screen="formScreen"] .form-column:nth-child(2) details:nth-of-type(4) .credits-editor {
+  body[data-screen="formScreen"] .form-column:first-child details:nth-of-type(2) .section-editor-actions,
+  body[data-screen="formScreen"] .form-column:nth-child(2) details:nth-of-type(4) .credits-editor,
+  body[data-screen="formScreen"] .form-column:nth-child(2) details:nth-of-type(4) .section-editor-actions {
     display: none;
   }
 
@@ -2851,8 +2858,16 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .track-editor,
   html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .track-actions,
-  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .credits-editor {
+  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .credits-editor,
+  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .section-editor-actions {
     display: grid;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .section-editor-actions {
+    position: sticky;
+    bottom: -14px;
+    padding: 10px 0 14px;
+    background: var(--panel);
   }
 }
 

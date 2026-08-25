@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=78">
+    <link rel="stylesheet" href="mobile.css?v=79">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -118,6 +118,10 @@
                     <button id="addHeader" type="button">Add Header</button>
                     <span id="trackTotal">Total 00:00</span>
                   </div>
+                  <div class="section-editor-actions">
+                    <button id="cancelTrackListing" type="button">Cancel</button>
+                    <button id="saveTrackListing" class="primary" type="button">Save</button>
+                  </div>
                 </details>
 
               </div>
@@ -161,6 +165,10 @@
                 <details>
                   <summary>Release Credits</summary>
                   <div id="creditsEditor" class="credits-editor"></div>
+                  <div class="section-editor-actions">
+                    <button id="cancelReleaseCredits" type="button">Cancel</button>
+                    <button id="saveReleaseCredits" class="primary" type="button">Save</button>
+                  </div>
                 </details>
 
                 <details>
@@ -197,7 +205,10 @@
             <h2>Release Notes</h2>
             <label class="field wide"><span>Notes</span><textarea id="notes" rows="7" placeholder="Condition, variant, personal notes"></textarea></label>
             <label class="field wide"><span>Release Info</span><textarea id="releaseInfo" rows="10" placeholder="Release notes or Discogs details"></textarea></label>
-            <button id="doneNotes" class="primary" type="button">Done</button>
+            <div class="section-editor-actions">
+              <button id="cancelNotes" type="button">Cancel</button>
+              <button id="saveNotes" class="primary" type="button">Save</button>
+            </div>
           </div>
         </section>
 
@@ -276,6 +287,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=78"></script>
+    <script src="mobile.js?v=79"></script>
   </body>
 </html>
