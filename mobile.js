@@ -1523,6 +1523,28 @@ function activateIpadFormSection(section) {
   });
 }
 
+function openFormEditorSection(summaryText) {
+  const section = $$("#recordForm details").find((item) =>
+    item.querySelector("summary")?.textContent?.trim() === summaryText
+  );
+  if (!section) return;
+  if (ipadLandscapeEditorQuery.matches) {
+    $$("#recordForm details").forEach((item) => item.classList.remove("ipad-editor-panel"));
+    section.classList.add("ipad-editor-panel");
+    section.open = true;
+    if (!section.dataset.editorCloseBound) {
+      section.addEventListener("toggle", () => {
+        if (!section.open) section.classList.remove("ipad-editor-panel");
+      });
+      section.dataset.editorCloseBound = "true";
+    }
+    section.scrollTop = 0;
+    return;
+  }
+  activateIpadFormSection(section);
+  requestAnimationFrame(() => section.scrollIntoView({ behavior: "smooth", block: "start" }));
+}
+
 function setupIpadFormSections() {
   const columns = $(".form-columns");
   if (!columns || $(".form-section-nav")) return;
@@ -2791,6 +2813,8 @@ function setupEvents() {
   $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);
   $("#manageDropdowns").addEventListener("click", openDropdownManager);
   $("#openNotes").addEventListener("click", () => showScreen("notesScreen"));
+  $("#openTrackListing").addEventListener("click", () => openFormEditorSection("Track Listing"));
+  $("#openReleaseCredits").addEventListener("click", () => openFormEditorSection("Release Credits"));
   $("#doneNotes").addEventListener("click", () => {
     updateFormPreview();
     showScreen("formScreen");

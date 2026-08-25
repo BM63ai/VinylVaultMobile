@@ -2383,8 +2383,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-column: 6;
   }
 
-  body[data-screen="formScreen"] .sticky-actions::before {
-    content: "Track Listing";
+  body[data-screen="formScreen"] #openTrackListing {
     grid-column: 4;
     grid-row: 1;
     min-height: 28px;
@@ -2398,8 +2397,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     font-weight: 800;
   }
 
-  body[data-screen="formScreen"] .sticky-actions::after {
-    content: "Release Credits";
+  body[data-screen="formScreen"] #openReleaseCredits {
     grid-column: 5;
     grid-row: 1;
     min-height: 28px;
@@ -2414,8 +2412,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   body[data-screen="formScreen"] button:active,
-  body[data-screen="formScreen"] .sticky-actions:active::before,
-  body[data-screen="formScreen"] .sticky-actions:active::after {
+  body[data-screen="formScreen"] #openTrackListing:active,
+  body[data-screen="formScreen"] #openReleaseCredits:active {
     border-color: var(--gold-soft);
     background: linear-gradient(180deg, var(--gold-soft), var(--gold));
     color: #071017;
@@ -2539,11 +2537,11 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-column: 2;
   }
 
-  body[data-screen="formScreen"] .sticky-actions::before {
+  body[data-screen="formScreen"] #openTrackListing {
     grid-column: 3;
   }
 
-  body[data-screen="formScreen"] .sticky-actions::after {
+  body[data-screen="formScreen"] #openReleaseCredits {
     grid-column: 4;
   }
 
@@ -2737,11 +2735,11 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-column: 2;
   }
 
-  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions::before {
+  html.is-ipad-device body[data-screen="formScreen"] #openTrackListing {
     grid-column: 3;
   }
 
-  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions::after {
+  html.is-ipad-device body[data-screen="formScreen"] #openReleaseCredits {
     grid-column: 4;
   }
 
@@ -2816,6 +2814,45 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(2) {
     width: auto;
+  }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    line-height: 1.15;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel {
+    display: block;
+    position: fixed;
+    inset: max(52px, env(safe-area-inset-top)) 5vw max(76px, env(safe-area-inset-bottom)) 5vw;
+    z-index: 120;
+    overflow: auto;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--panel);
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.78);
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel > summary {
+    display: block;
+    position: sticky;
+    top: -14px;
+    z-index: 2;
+    margin: -14px -14px 14px;
+    padding: 14px;
+    background: var(--panel);
+    color: var(--gold-soft);
+    font-weight: 800;
+    cursor: pointer;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .track-editor,
+  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .track-actions,
+  html.is-ipad-device body[data-screen="formScreen"] .record-form details.ipad-editor-panel .credits-editor {
+    display: grid;
   }
 }
 
