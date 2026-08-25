@@ -2796,6 +2796,21 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .format-nav {
     left: 0;
   }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table {
+    table-layout: auto;
+  }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(1),
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(3),
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(4),
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(5) {
+    width: 1%;
+  }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(2) {
+    width: auto;
+  }
 }
 
 @media (max-width: 340px) {
