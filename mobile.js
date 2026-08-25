@@ -2743,6 +2743,7 @@ function openLightbox(src) {
 function newRecord() {
   cancelBarcodeScan();
   clearPendingCover();
+  state.selectedId = null;
   if (!state.activeFormat) state.activeFormat = "Albums";
   setForm({
     signed: "No",
@@ -2867,7 +2868,13 @@ function setupEvents() {
     renderDesktopFormatDock();
   });
   $("#recordForm").addEventListener("submit", saveForm);
-  $("#cancelEdit").addEventListener("click", () => state.selectedId ? showScreen("detailScreen") : showScreen("collectionScreen"));
+  $("#cancelEdit").addEventListener("click", () => {
+    if (fields.recordId.value) {
+      showScreen("detailScreen");
+      return;
+    }
+    newRecord();
+  });
   $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => {
     if (button.dataset.backTo === "collection" && state.activeScreen === "detailScreen") {
       backToCollection();
