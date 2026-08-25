@@ -2516,20 +2516,20 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   body[data-screen="formScreen"] .form-columns {
-    padding-bottom: 54px;
+    padding-bottom: 10px;
   }
 
   body[data-screen="formScreen"] .sticky-actions {
     grid-column: 1;
-    grid-row: 2;
-    align-self: end;
+    grid-row: 3;
+    align-self: stretch;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    width: calc(100% - 20px);
-    margin: 0 10px 10px;
+    width: 100%;
+    margin: 0;
     border: 1px solid rgba(216, 171, 90, 0.2);
     border-radius: 6px;
     background: rgba(7, 10, 14, 0.92);
-    box-shadow: 0 -8px 18px rgba(0, 0, 0, 0.22);
+    box-shadow: none;
   }
 
   body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) {
