@@ -1894,6 +1894,12 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .desktop-catalogue-preview .preview-cover {
     width: 120px;
     justify-self: center;
+    cursor: zoom-in;
+  }
+
+  .desktop-catalogue-preview .preview-cover:focus-visible {
+    outline: 2px solid var(--gold-soft);
+    outline-offset: 3px;
   }
 
   .desktop-catalogue-preview h3 {

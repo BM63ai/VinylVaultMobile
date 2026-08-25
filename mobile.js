@@ -1757,7 +1757,6 @@ function renderDesktopCollectionCatalogue() {
                 <th>Release Date</th>
                 <th>Label</th>
                 <th>Catalogue Number</th>
-                <th class="catalogue-info-col"></th>
               </tr>
             </thead>
             <tbody>
@@ -1768,9 +1767,8 @@ function renderDesktopCollectionCatalogue() {
                   <td>${escapeHtml(record.year || "-")}</td>
                   <td>${escapeHtml(record.label || "-")}</td>
                   <td>${escapeHtml(record.catalogueNumber || "-")}</td>
-                  <td><button type="button" class="catalogue-info" data-view-id="${escapeHtml(record.id)}">i</button></td>
                 </tr>
-              `).join("") : `<tr><td colspan="6" class="catalogue-empty">No records match the current search.</td></tr>`}
+              `).join("") : `<tr><td colspan="5" class="catalogue-empty">No records match the current search.</td></tr>`}
             </tbody>
           </table>
         </div>
@@ -1781,7 +1779,7 @@ function renderDesktopCollectionCatalogue() {
             <strong>${escapeHtml(selected.artist || "Unknown artist")}</strong>
             <span>${escapeHtml(selected.title || "Untitled Release")}</span>
           </div>
-          <div class="preview-cover">${coverImage(selected.cover)}</div>
+          <div class="preview-cover" role="button" tabindex="0" aria-label="Enlarge cover image">${coverImage(selected.cover)}</div>
           <h3>Details</h3>
           <dl>${catalogueDetailRows(selected).map(([name, value]) => `<div><dt>${escapeHtml(name)}</dt><dd>${escapeHtml(value || "-")}</dd></div>`).join("")}</dl>
         ` : `
@@ -1796,16 +1794,18 @@ function renderDesktopCollectionCatalogue() {
   $$(".desktop-catalogue-table tbody tr[data-catalogue-id]").forEach((row) => {
     row.addEventListener("click", () => {
       state.selectedCatalogueId = row.dataset.catalogueId;
-      renderDesktopCollectionCatalogue();
-    });
-    row.addEventListener("dblclick", () => openDetail(row.dataset.catalogueId));
-  });
-  $$(".desktop-catalogue-table [data-view-id]").forEach((button) => {
-    button.addEventListener("click", (event) => {
-      event.stopPropagation();
-      openDetail(button.dataset.viewId);
+      openDetail(row.dataset.catalogueId);
     });
   });
+  const previewCover = $(".desktop-catalogue-preview .preview-cover");
+  if (previewCover && selected) {
+    previewCover.addEventListener("click", () => openLightbox(selected.cover));
+    previewCover.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      openLightbox(selected.cover);
+    });
+  }
   const editButton = $("#desktopCatalogueEdit");
   if (editButton) editButton.onclick = () => {
     const record = state.records.find((item) => item.id === state.selectedCatalogueId);
@@ -2982,6 +2982,9 @@ function setupEvents() {
   $("#closeLightbox").addEventListener("click", () => { $("#coverLightbox").hidden = true; $("#lightboxImage").removeAttribute("src"); });
   $("#coverLightbox").addEventListener("click", (event) => {
     if (event.target === $("#coverLightbox")) $("#closeLightbox").click();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("#coverLightbox").hidden) $("#closeLightbox").click();
   });
 }
 
