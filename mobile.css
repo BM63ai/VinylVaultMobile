@@ -2169,6 +2169,23 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-row: 2;
   }
 
+  body[data-screen="formScreen"] .desktop-primary-row {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-width: 0;
+  }
+
+  body[data-screen="formScreen"] .desktop-primary-row > label:has(#artist),
+  body[data-screen="formScreen"] .desktop-primary-row > label:has(#title) {
+    grid-column: auto;
+    grid-row: auto;
+    width: 100%;
+    min-width: 0;
+  }
+
   body[data-screen="formScreen"] label:has(#format) {
     grid-column: 1;
     grid-row: 3;
@@ -2674,6 +2691,16 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   html.is-ipad-device body[data-screen="formScreen"] label:has(#title) {
     grid-column: 4 / 7;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .desktop-primary-row {
+    grid-column: 1 / -1;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .desktop-primary-row > label:has(#artist),
+  html.is-ipad-device body[data-screen="formScreen"] .desktop-primary-row > label:has(#title) {
+    grid-column: auto;
+    grid-row: auto;
   }
 
   html.is-ipad-device body[data-screen="formScreen"] label:has(#format),

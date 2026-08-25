@@ -1471,6 +1471,12 @@ function fieldLayoutNode(selector) {
 function mountDesktopFieldLayout() {
   const host = $(".form-columns");
   if (!host) return;
+  let primaryRow = host.querySelector(".desktop-primary-row");
+  if (!primaryRow) {
+    primaryRow = document.createElement("div");
+    primaryRow.className = "desktop-primary-row";
+    host.appendChild(primaryRow);
+  }
   desktopFieldLayoutItems.forEach((selector) => {
     const node = fieldLayoutNode(selector);
     if (!node) return;
@@ -1479,7 +1485,7 @@ function mountDesktopFieldLayout() {
       node.parentNode.insertBefore(marker, node);
       desktopFieldLayoutOriginals.set(node, marker);
     }
-    host.appendChild(node);
+    (selector === "#artist" || selector === "#title" ? primaryRow : host).appendChild(node);
   });
   const actions = $(".sticky-actions");
   if (actions) {
@@ -1503,6 +1509,7 @@ function restoreDesktopFieldLayout() {
     marker.remove();
   });
   desktopFieldLayoutOriginals.clear();
+  $(".desktop-primary-row")?.remove();
   $(".form-columns")?.classList.remove("desktop-field-layout");
 }
 
