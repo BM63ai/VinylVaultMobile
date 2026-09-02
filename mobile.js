@@ -1834,7 +1834,7 @@ function renderDesktopCollectionCatalogue() {
             </thead>
             <tbody>
               ${state.filtered.length ? state.filtered.map((record) => `
-                <tr class="${record.id === state.selectedCatalogueId ? "selected" : ""}" data-catalogue-id="${escapeHtml(record.id)}">
+                <tr class="${record.id === state.selectedCatalogueId ? "selected" : ""}" data-catalogue-id="${escapeHtml(record.id)}" tabindex="0">
                   <td>${escapeHtml(record.artist || "Unknown artist")}</td>
                   <td>${escapeHtml(record.title || "Untitled Release")}</td>
                   <td>${escapeHtml(record.year || "-")}</td>
@@ -1865,9 +1865,15 @@ function renderDesktopCollectionCatalogue() {
     </section>
   `;
   $$(".desktop-catalogue-table tbody tr[data-catalogue-id]").forEach((row) => {
-    row.addEventListener("click", () => {
+    const openRow = () => {
       state.selectedCatalogueId = row.dataset.catalogueId;
       openDetail(row.dataset.catalogueId);
+    };
+    row.addEventListener("dblclick", openRow);
+    row.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      openRow();
     });
   });
   const previewCover = $(".desktop-catalogue-preview .preview-cover");

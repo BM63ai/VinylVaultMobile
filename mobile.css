@@ -1836,6 +1836,9 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   .desktop-catalogue-table tbody tr {
     cursor: pointer;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
     background: rgba(255,255,255,0.018);
   }
 
