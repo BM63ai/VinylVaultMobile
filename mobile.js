@@ -153,6 +153,7 @@ const desktopFormatInputs = {
   "Flexi Disc": "Flexi Disc"
 };
 const ipadLandscapeEditorQuery = window.matchMedia("(min-width: 768px) and (min-height: 600px) and (orientation: landscape)");
+const ipadMiniLandscapeQuery = window.matchMedia("(min-width: 1024px) and (max-width: 1139px) and (orientation: landscape)");
 const isIPadDevice = /iPad/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 document.documentElement.classList.toggle("is-ipad-device", isIPadDevice);
 if (isIPadDevice) {
@@ -162,6 +163,28 @@ if (isIPadDevice) {
     document.addEventListener(eventName, (event) => event.preventDefault(), { passive: false });
   });
 }
+
+function syncIPadMiniReleasePreview() {
+  const panel = document.querySelector("#formPreviewPanel");
+  const rail = document.querySelector(".app-header");
+  const railNav = rail?.querySelector(".desktop-rail-nav");
+  const formActions = document.querySelector("#recordForm .sticky-actions");
+  if (!panel || !rail || !formActions) return;
+
+  if (isIPadDevice && ipadMiniLandscapeQuery.matches) {
+    if (panel.parentElement !== rail) rail.insertBefore(panel, railNav || null);
+    panel.classList.add("rail-release-preview");
+    return;
+  }
+
+  if (panel.parentElement !== formActions.parentElement) {
+    formActions.parentElement.insertBefore(panel, formActions);
+  }
+  panel.classList.remove("rail-release-preview");
+}
+
+syncIPadMiniReleasePreview();
+ipadMiniLandscapeQuery.addEventListener?.("change", syncIPadMiniReleasePreview);
 const desktopFieldLayoutItems = [
   "#artist",
   "#title",

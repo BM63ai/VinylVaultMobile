@@ -2591,11 +2591,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     width: 100%;
   }
 
-  html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel {
-    position: fixed;
-    top: calc(env(safe-area-inset-top) + 166px);
-    left: 12px;
-    z-index: 4;
+  html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel.rail-release-preview {
+    position: static;
     width: 166px;
     height: 194px;
     min-height: 0;
@@ -2607,6 +2604,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     border-radius: 0;
     overflow: visible;
     background: transparent;
+    margin: 16px auto 0;
   }
 
   html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel .preview-title {
@@ -2633,7 +2631,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   html.is-ipad-device body[data-screen="formScreen"] .desktop-rail-nav {
-    margin-top: 238px;
+    margin-top: 18px;
   }
 }
 
