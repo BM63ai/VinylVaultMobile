@@ -2593,7 +2593,12 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel.rail-release-preview {
     position: static;
+    grid-column: 1;
+    grid-row: auto;
+    justify-self: center;
+    align-self: start;
     width: 166px;
+    max-width: 100%;
     height: 194px;
     min-height: 0;
     display: grid;
@@ -2631,6 +2636,9 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   html.is-ipad-device body[data-screen="formScreen"] .desktop-rail-nav {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
     margin-top: 18px;
   }
 }
