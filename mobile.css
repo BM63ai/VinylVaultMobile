@@ -2591,25 +2591,34 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     width: 100%;
   }
 
-  html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel.rail-release-preview {
-    position: static;
+  html.is-ipad-device body[data-screen="formScreen"] .app-header {
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-auto-rows: unset;
+    align-content: stretch;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .app-header > .app-logo {
     grid-column: 1;
-    grid-row: auto;
+    grid-row: 1;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel.rail-release-preview {
+    position: relative;
+    grid-column: 1;
+    grid-row: 2;
     justify-self: center;
-    align-self: start;
+    align-self: stretch;
     width: 166px;
     max-width: 100%;
-    height: 194px;
+    height: 100%;
     min-height: 0;
-    display: grid;
-    grid-template-rows: 62px 124px;
-    gap: 8px;
+    display: block;
     padding: 0;
     border: 0;
     border-radius: 0;
     overflow: visible;
     background: transparent;
-    margin: 16px auto 0;
+    margin: 0 auto;
   }
 
   html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel .preview-title {
@@ -2626,8 +2635,12 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   }
 
   html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel .preview-cover {
+    position: absolute;
+    top: 50%;
+    left: 50%;
     width: 124px;
     height: 124px;
+    transform: translate(-50%, -50%);
   }
 
   html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel h3,
@@ -2637,9 +2650,10 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   html.is-ipad-device body[data-screen="formScreen"] .desktop-rail-nav {
     grid-column: 1;
-    grid-row: auto;
+    grid-row: 3;
+    align-self: end;
     width: 100%;
-    margin-top: 18px;
+    margin: 0 0 calc(12px + env(safe-area-inset-bottom));
   }
 }
 
