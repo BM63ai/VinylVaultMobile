@@ -84,7 +84,11 @@ const state = {
   barcodeScanActive: false,
   barcodeScanBuffer: "",
   barcodeScanTimer: null,
-  zipSaveInProgress: false
+  zipSaveInProgress: false,
+  preparedZipBlob: null,
+  preparedZipCoverCount: 0,
+  zipPreviewPending: false,
+  zipPreviewOpened: false
 };
 
 const fields = {
@@ -2588,9 +2592,22 @@ function downloadBlob(blob, fileName) {
   link.hidden = true;
   document.body.appendChild(link);
   link.click();
-  link.remove();
   // Large ZIP files can take iOS several minutes to finish reading.
-  window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
+  window.setTimeout(() => {
+    link.remove();
+    URL.revokeObjectURL(url);
+  }, 10 * 60 * 1000);
+}
+
+function markZipPreviewOpened() {
+  if (state.zipPreviewPending) state.zipPreviewOpened = true;
+}
+
+function returnFromZipPreview() {
+  if (!state.zipPreviewPending || !state.zipPreviewOpened) return;
+  state.zipPreviewPending = false;
+  state.zipPreviewOpened = false;
+  showScreen("formScreen");
 }
 
 function downloadRemoteUrl(imageUrl, fileName) {
@@ -2778,6 +2795,21 @@ async function buildZipBackupBlob() {
 async function saveZipBackup() {
   if (state.zipSaveInProgress) return;
   const saveButton = $("#saveZipBackup");
+
+  // iOS can discard the original user gesture while a large ZIP is built.
+  // A second, synchronous tap reliably opens its native save preview.
+  if (state.preparedZipBlob) {
+    state.zipPreviewPending = true;
+    state.zipPreviewOpened = false;
+    downloadBlob(state.preparedZipBlob, "Vinyl_Vault_Backup.zip");
+    $("#dataStatus").textContent = `ZIP opened: ${state.records.length} records, ${state.preparedZipCoverCount} covers. Tap X after saving.`;
+    state.preparedZipBlob = null;
+    state.preparedZipCoverCount = 0;
+    if (saveButton) saveButton.textContent = "Save Database ZIP";
+    removeStoredValue(dirtyKey).catch(() => {});
+    return;
+  }
+
   state.zipSaveInProgress = true;
   if (saveButton) {
     saveButton.disabled = true;
@@ -2786,20 +2818,19 @@ async function saveZipBackup() {
   try {
     $("#dataStatus").textContent = "Creating ZIP backup...";
     const { blob, coverCount } = await buildZipBackupBlob();
-    // Set the underlying PWA view before iOS opens its file preview.
-    showScreen("formScreen");
-    downloadBlob(blob, "Vinyl_Vault_Backup.zip");
-    await removeStoredValue(dirtyKey);
-    $("#dataStatus").textContent = `ZIP ready: ${state.records.length} records, ${coverCount} covers. Tap X after saving.`;
+    state.preparedZipBlob = blob;
+    state.preparedZipCoverCount = coverCount;
+    $("#dataStatus").textContent = `ZIP ready: ${state.records.length} records, ${coverCount} covers. Tap Save ZIP Now.`;
   } catch (error) {
-    showScreen("toolsScreen");
+    state.zipPreviewPending = false;
+    state.zipPreviewOpened = false;
     $("#dataStatus").textContent = `ZIP backup failed: ${error.message}`;
     alert(`ZIP backup failed: ${error.message}`);
   } finally {
     state.zipSaveInProgress = false;
     if (saveButton) {
       saveButton.disabled = false;
-      saveButton.textContent = "Save Database ZIP";
+      saveButton.textContent = state.preparedZipBlob ? "Save ZIP Now" : "Save Database ZIP";
     }
   }
 }
@@ -2975,9 +3006,20 @@ function setupEvents() {
     renderCards();
   }));
   window.addEventListener("scroll", handleCollectionScroll, { passive: true });
-  window.addEventListener("pageshow", resetFormatNavScrollState);
+  window.addEventListener("blur", markZipPreviewOpened);
+  window.addEventListener("pagehide", markZipPreviewOpened);
+  window.addEventListener("focus", returnFromZipPreview);
+  window.addEventListener("pageshow", () => {
+    resetFormatNavScrollState();
+    returnFromZipPreview();
+  });
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden) resetFormatNavScrollState();
+    if (document.hidden) {
+      markZipPreviewOpened();
+      return;
+    }
+    resetFormatNavScrollState();
+    returnFromZipPreview();
   });
   $("#clearFilters").addEventListener("click", () => {
     $("#searchInput").value = "";
