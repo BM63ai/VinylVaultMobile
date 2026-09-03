@@ -76,6 +76,8 @@ const state = {
   discogsToken: "",
   activeScreen: "collectionScreen",
   collectionScrollTop: 0,
+  catalogueScrollTop: 0,
+  collectionReturnId: "",
   lastCollectionScrollTop: 0,
   formatNavHidden: false,
   hideCollectionValue: false,
@@ -2003,6 +2005,8 @@ function openDetail(id) {
   if (!record) return;
   if (state.activeScreen === "collectionScreen") {
     state.collectionScrollTop = window.scrollY || document.documentElement.scrollTop || 0;
+    state.catalogueScrollTop = $(".desktop-catalogue-table-wrap")?.scrollTop || 0;
+    state.collectionReturnId = id;
   }
   state.selectedId = id;
   $("#detailContent").innerHTML = `
@@ -2055,6 +2059,18 @@ function showScreen(screenId, options = {}) {
 
 function backToCollection() {
   showScreen("collectionScreen", { scrollTop: state.collectionScrollTop });
+  window.requestAnimationFrame(() => {
+    const catalogue = $(".desktop-catalogue-table-wrap");
+    if (catalogue) catalogue.scrollTop = state.catalogueScrollTop;
+
+    const returnRow = state.collectionReturnId
+      ? $(`.desktop-catalogue-table tr[data-catalogue-id="${CSS.escape(state.collectionReturnId)}"]`)
+      : null;
+    if (returnRow) {
+      state.selectedCatalogueId = state.collectionReturnId;
+      returnRow.classList.add("selected");
+    }
+  });
 }
 
 function readTrackEditor() {
