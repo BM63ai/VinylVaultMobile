@@ -83,7 +83,8 @@ const state = {
   hideCollectionValue: false,
   barcodeScanActive: false,
   barcodeScanBuffer: "",
-  barcodeScanTimer: null
+  barcodeScanTimer: null,
+  zipSaveInProgress: false
 };
 
 const fields = {
@@ -2584,8 +2585,12 @@ function downloadBlob(blob, fileName) {
   const link = document.createElement("a");
   link.href = url;
   link.download = fileName;
+  link.hidden = true;
+  document.body.appendChild(link);
   link.click();
-  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  link.remove();
+  // Large ZIP files can take iOS several minutes to finish reading.
+  window.setTimeout(() => URL.revokeObjectURL(url), 5 * 60 * 1000);
 }
 
 function downloadRemoteUrl(imageUrl, fileName) {
@@ -2771,14 +2776,31 @@ async function buildZipBackupBlob() {
 }
 
 async function saveZipBackup() {
+  if (state.zipSaveInProgress) return;
+  const saveButton = $("#saveZipBackup");
+  state.zipSaveInProgress = true;
+  if (saveButton) {
+    saveButton.disabled = true;
+    saveButton.textContent = "Preparing ZIP...";
+  }
   try {
     $("#dataStatus").textContent = "Creating ZIP backup...";
     const { blob, coverCount } = await buildZipBackupBlob();
+    // Set the underlying PWA view before iOS opens its file preview.
+    showScreen("formScreen");
     downloadBlob(blob, "Vinyl_Vault_Backup.zip");
     await removeStoredValue(dirtyKey);
     $("#dataStatus").textContent = `ZIP ready: ${state.records.length} records, ${coverCount} covers. Tap X after saving.`;
   } catch (error) {
+    showScreen("toolsScreen");
     $("#dataStatus").textContent = `ZIP backup failed: ${error.message}`;
+    alert(`ZIP backup failed: ${error.message}`);
+  } finally {
+    state.zipSaveInProgress = false;
+    if (saveButton) {
+      saveButton.disabled = false;
+      saveButton.textContent = "Save Database ZIP";
+    }
   }
 }
 
