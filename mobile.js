@@ -1871,7 +1871,21 @@ function renderDesktopCollectionCatalogue() {
       state.selectedCatalogueId = row.dataset.catalogueId;
       openDetail(row.dataset.catalogueId);
     };
-    row.addEventListener("dblclick", openRow);
+    row.addEventListener("click", () => {
+      const recordId = row.dataset.catalogueId;
+      if (state.selectedCatalogueId === recordId) {
+        openRow();
+        return;
+      }
+
+      const catalogueScrollTop = $(".desktop-catalogue-table-wrap")?.scrollTop || 0;
+      state.selectedCatalogueId = recordId;
+      renderCards();
+      window.requestAnimationFrame(() => {
+        const catalogue = $(".desktop-catalogue-table-wrap");
+        if (catalogue) catalogue.scrollTop = catalogueScrollTop;
+      });
+    });
     row.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
