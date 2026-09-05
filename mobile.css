@@ -28,6 +28,11 @@ body {
   font-family: "Segoe UI", Arial, sans-serif;
 }
 
+html,
+body {
+  touch-action: pan-x pan-y;
+}
+
 button, input, select, textarea { font: inherit; }
 button {
   min-height: 44px;
@@ -874,6 +879,10 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     font-size: 1rem;
     font-weight: 700;
     line-height: 1.3;
+  }
+
+  .orientation-warning .product-name {
+    white-space: nowrap;
   }
 }
 
