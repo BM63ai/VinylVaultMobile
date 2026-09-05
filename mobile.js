@@ -2799,7 +2799,7 @@ async function saveZipBackup() {
         state.preparedZipCoverCount = 0;
         if (saveButton) saveButton.textContent = "Save Database ZIP";
         await removeStoredValue(dirtyKey);
-        showScreen("formScreen");
+        backToCollection();
       } catch (error) {
         if (error.name !== "AbortError") {
           $("#dataStatus").textContent = `Could not open Save to Files: ${error.message}`;
@@ -2994,6 +2994,7 @@ function setupEvents() {
       return;
     }
     newRecord();
+    backToCollection();
   });
   $$("[data-back-to]").forEach((button) => button.addEventListener("click", () => {
     if (button.dataset.backTo === "collection" && state.activeScreen === "detailScreen") {
