@@ -57,6 +57,10 @@ h1, h2, h3, p { margin: 0; }
   display: none;
 }
 
+.detail-back-bottom {
+  margin-top: 14px;
+}
+
 .mobile-app {
   width: min(100%, var(--app-width));
   min-height: 100dvh;
