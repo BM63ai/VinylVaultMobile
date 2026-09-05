@@ -2599,17 +2599,6 @@ function downloadBlob(blob, fileName) {
   }, 10 * 60 * 1000);
 }
 
-function markZipPreviewOpened() {
-  if (state.zipPreviewPending) state.zipPreviewOpened = true;
-}
-
-function returnFromZipPreview() {
-  if (!state.zipPreviewPending || !state.zipPreviewOpened) return;
-  state.zipPreviewPending = false;
-  state.zipPreviewOpened = false;
-  showScreen("formScreen");
-}
-
 function downloadRemoteUrl(imageUrl, fileName) {
   const link = document.createElement("a");
   link.href = imageUrl;
@@ -2667,6 +2656,7 @@ async function createZipBlob(fileEntries) {
     const name = normalizeArchivePath(entry.name);
     if (!name) continue;
     const nameBytes = encoder.encode(name);
+    const entrySize = entry.blob.size;
     const bytes = new Uint8Array(await entry.blob.arrayBuffer());
     const crc = crc32(bytes);
     const localHeader = writeZipHeader(0x04034b50, [
@@ -2676,12 +2666,14 @@ async function createZipBlob(fileEntries) {
       [10, "setUint16", now.time],
       [12, "setUint16", now.date],
       [14, "setUint32", crc],
-      [18, "setUint32", bytes.length],
-      [22, "setUint32", bytes.length],
+      [18, "setUint32", entrySize],
+      [22, "setUint32", entrySize],
       [26, "setUint16", nameBytes.length],
       [28, "setUint16", 0]
     ], 30);
-    localParts.push(localHeader, nameBytes, bytes);
+    // Keep the original Blob in the archive parts. Retaining every ArrayBuffer
+    // duplicates hundreds of MB of cover data and can make iOS reload the PWA.
+    localParts.push(localHeader, nameBytes, entry.blob);
     const centralHeader = writeZipHeader(0x02014b50, [
       [4, "setUint16", 20],
       [6, "setUint16", 20],
@@ -2690,8 +2682,8 @@ async function createZipBlob(fileEntries) {
       [12, "setUint16", now.time],
       [14, "setUint16", now.date],
       [16, "setUint32", crc],
-      [20, "setUint32", bytes.length],
-      [24, "setUint32", bytes.length],
+      [20, "setUint32", entrySize],
+      [24, "setUint32", entrySize],
       [28, "setUint16", nameBytes.length],
       [30, "setUint16", 0],
       [32, "setUint16", 0],
@@ -2701,7 +2693,7 @@ async function createZipBlob(fileEntries) {
       [42, "setUint32", offset]
     ], 46);
     centralParts.push(centralHeader, nameBytes);
-    offset += localHeader.length + nameBytes.length + bytes.length;
+    offset += localHeader.length + nameBytes.length + entrySize;
   }
   const centralSize = centralParts.reduce((total, part) => total + part.length, 0);
   const endHeader = writeZipHeader(0x06054b50, [
@@ -2797,16 +2789,27 @@ async function saveZipBackup() {
   const saveButton = $("#saveZipBackup");
 
   // iOS can discard the original user gesture while a large ZIP is built.
-  // A second, synchronous tap reliably opens its native save preview.
+  // A second, synchronous tap reliably opens its native Save to Files sheet.
   if (state.preparedZipBlob) {
-    state.zipPreviewPending = true;
-    state.zipPreviewOpened = false;
-    downloadBlob(state.preparedZipBlob, "Vinyl_Vault_Backup.zip");
-    $("#dataStatus").textContent = `ZIP opened: ${state.records.length} records, ${state.preparedZipCoverCount} covers. Tap X after saving.`;
-    state.preparedZipBlob = null;
-    state.preparedZipCoverCount = 0;
-    if (saveButton) saveButton.textContent = "Save Database ZIP";
-    removeStoredValue(dirtyKey).catch(() => {});
+    const zipFile = new File([state.preparedZipBlob], "Vinyl_Vault_Backup.zip", { type: "application/zip" });
+    if (navigator.share && (!navigator.canShare || navigator.canShare({ files: [zipFile] }))) {
+      try {
+        await navigator.share({ files: [zipFile], title: "Vinyl Vault Backup" });
+        state.preparedZipBlob = null;
+        state.preparedZipCoverCount = 0;
+        if (saveButton) saveButton.textContent = "Save Database ZIP";
+        await removeStoredValue(dirtyKey);
+        showScreen("formScreen");
+      } catch (error) {
+        if (error.name !== "AbortError") {
+          $("#dataStatus").textContent = `Could not open Save to Files: ${error.message}`;
+          alert(`Could not open Save to Files: ${error.message}`);
+        }
+      }
+    } else {
+      downloadBlob(state.preparedZipBlob, zipFile.name);
+      $("#dataStatus").textContent = "ZIP opened. Use Share, then Save to Files.";
+    }
     return;
   }
 
@@ -2822,8 +2825,6 @@ async function saveZipBackup() {
     state.preparedZipCoverCount = coverCount;
     $("#dataStatus").textContent = `ZIP ready: ${state.records.length} records, ${coverCount} covers. Tap Save ZIP Now.`;
   } catch (error) {
-    state.zipPreviewPending = false;
-    state.zipPreviewOpened = false;
     $("#dataStatus").textContent = `ZIP backup failed: ${error.message}`;
     alert(`ZIP backup failed: ${error.message}`);
   } finally {
@@ -3006,20 +3007,9 @@ function setupEvents() {
     renderCards();
   }));
   window.addEventListener("scroll", handleCollectionScroll, { passive: true });
-  window.addEventListener("blur", markZipPreviewOpened);
-  window.addEventListener("pagehide", markZipPreviewOpened);
-  window.addEventListener("focus", returnFromZipPreview);
-  window.addEventListener("pageshow", () => {
-    resetFormatNavScrollState();
-    returnFromZipPreview();
-  });
+  window.addEventListener("pageshow", resetFormatNavScrollState);
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) {
-      markZipPreviewOpened();
-      return;
-    }
-    resetFormatNavScrollState();
-    returnFromZipPreview();
+    if (!document.hidden) resetFormatNavScrollState();
   });
   $("#clearFilters").addEventListener("click", () => {
     $("#searchInput").value = "";
