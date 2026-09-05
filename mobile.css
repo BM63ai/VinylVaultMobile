@@ -830,7 +830,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .format-tabs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
 
-@media (orientation: landscape) and (max-height: 560px) and (max-width: 767px) {
+@media (orientation: landscape) and (max-height: 560px) {
   body {
     min-height: 100dvh;
     overflow: hidden;
