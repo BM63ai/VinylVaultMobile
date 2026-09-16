@@ -3015,8 +3015,6 @@ html.is-ipad-device {
 html.is-ipad-device button,
 html.is-ipad-device label,
 html.is-ipad-device summary,
-html.is-ipad-device th,
-html.is-ipad-device td,
 html.is-ipad-device dt,
 html.is-ipad-device dd,
 html.is-ipad-device h1,
@@ -3171,11 +3169,27 @@ html.is-ipad-device strong {
     min-height: 0;
   }
 
-  html.is-ipad-device .desktop-catalogue-table th,
-  html.is-ipad-device .desktop-catalogue-table td {
-    white-space: normal;
-    overflow-wrap: anywhere;
-    text-overflow: clip;
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table {
+    table-layout: fixed;
+  }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th,
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table td {
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(1) { width: 22%; }
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(2) { width: 33%; }
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(3) { width: 14%; }
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(4) { width: 16%; }
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th:nth-child(5) { width: 15%; }
+
+  html.is-ipad-device body.catalogue-layout[data-screen="collectionScreen"] .desktop-catalogue-table th {
+    line-height: 1.15;
   }
 }
 
