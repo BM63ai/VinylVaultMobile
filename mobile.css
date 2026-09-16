@@ -3001,3 +3001,194 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   .record-fact { grid-template-columns: minmax(48px, 0.4fr) minmax(0, 1fr); gap: 6px; }
   .format-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* Adaptive iPad safety layer
+   Keep every iPad generation usable at its real CSS viewport size.  Earlier
+   desktop-style rules intentionally make the app dense in landscape; these
+   overrides replace their fixed dimensions with bounded fluid values and
+   always provide a scroll path when the available height is smaller. */
+html.is-ipad-device {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+html.is-ipad-device button,
+html.is-ipad-device label,
+html.is-ipad-device summary,
+html.is-ipad-device th,
+html.is-ipad-device td,
+html.is-ipad-device dt,
+html.is-ipad-device dd,
+html.is-ipad-device h1,
+html.is-ipad-device h2,
+html.is-ipad-device h3,
+html.is-ipad-device p,
+html.is-ipad-device span,
+html.is-ipad-device strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 768px) and (orientation: portrait) {
+  html.is-ipad-device {
+    --app-width: 100vw;
+  }
+
+  html.is-ipad-device .mobile-app,
+  html.is-ipad-device .format-nav {
+    width: 100%;
+    max-width: none;
+  }
+
+  html.is-ipad-device .app-main {
+    padding-inline: clamp(14px, 2.4vw, 26px);
+  }
+
+  html.is-ipad-device .format-tabs button {
+    padding-inline: clamp(3px, 1vw, 10px);
+    font-size: clamp(0.7rem, 1.45vw, 0.86rem);
+  }
+
+  html.is-ipad-device .sticky-actions {
+    grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+  }
+}
+
+@media (min-width: 768px) and (min-height: 600px) and (orientation: landscape) {
+  html.is-ipad-device {
+    --desktop-rail-width: clamp(154px, 17.5vw, 200px);
+    --desktop-preview-width: clamp(164px, 18vw, 220px);
+    --format-nav-height: clamp(78px, 11.5dvh, 94px);
+  }
+
+  html.is-ipad-device body[data-screen] .mobile-app,
+  html.is-ipad-device body[data-screen] .app-header,
+  html.is-ipad-device body[data-screen] .app-main {
+    height: calc(100dvh - env(safe-area-inset-top));
+    max-height: calc(100dvh - env(safe-area-inset-top));
+  }
+
+  html.is-ipad-device body[data-screen] .app-header {
+    padding: clamp(10px, 2dvh, 18px) clamp(8px, 1.2vw, 14px);
+    gap: clamp(8px, 1.8dvh, 14px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  html.is-ipad-device body[data-screen] .app-logo {
+    width: clamp(88px, 11vw, 132px);
+    height: clamp(88px, 11vw, 132px);
+  }
+
+  html.is-ipad-device body[data-screen] .app-main {
+    padding-inline: clamp(10px, 1.8vw, 20px);
+  }
+
+  html.is-ipad-device body[data-screen="toolsScreen"] .app-main,
+  html.is-ipad-device body[data-screen="notesScreen"] .app-main,
+  html.is-ipad-device body[data-screen="detailScreen"] .app-main {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  html.is-ipad-device .desktop-rail-nav button,
+  html.is-ipad-device .desktop-rail-stats div {
+    white-space: normal;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .record-form {
+    height: calc(100dvh - var(--format-nav-height) - 30px);
+    max-height: calc(100dvh - var(--format-nav-height) - 30px);
+    grid-template-columns: minmax(0, 1fr) var(--desktop-preview-width);
+    grid-template-rows: minmax(38px, auto) minmax(0, 1fr) auto;
+    align-content: stretch;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .form-columns {
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions {
+    min-width: 0;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: clamp(4px, 0.7vw, 8px);
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions:has(.danger[hidden]) {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .sticky-actions button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 4px;
+    white-space: normal;
+    font-size: clamp(0.66rem, 1vw, 0.82rem);
+    line-height: 1.1;
+  }
+
+  html.is-ipad-device body[data-screen="collectionScreen"] .format-tabs {
+    width: min(100%, 1180px);
+    max-width: 100%;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(3px, 0.6vw, 8px);
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .landscape-format-dock {
+    width: auto;
+    max-width: none;
+    margin-inline: 0;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(3px, 0.6vw, 8px);
+  }
+
+  html.is-ipad-device body[data-screen="collectionScreen"] .format-tabs button,
+  html.is-ipad-device body[data-screen="formScreen"] .landscape-format-dock button {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 2px;
+  }
+
+  html.is-ipad-device body[data-screen="collectionScreen"] .format-tabs button span,
+  html.is-ipad-device body[data-screen="formScreen"] .landscape-format-dock button span {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: clip;
+    font-size: clamp(0.5rem, 0.72vw, 0.62rem);
+    line-height: 1.05;
+  }
+
+  html.is-ipad-device .desktop-catalogue,
+  html.is-ipad-device .desktop-catalogue-main,
+  html.is-ipad-device .desktop-catalogue-preview,
+  html.is-ipad-device .desktop-catalogue-table-wrap {
+    min-width: 0;
+    min-height: 0;
+  }
+
+  html.is-ipad-device .desktop-catalogue-table th,
+  html.is-ipad-device .desktop-catalogue-table td {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1139px) and (min-height: 600px) and (orientation: landscape) {
+  html.is-ipad-device body[data-screen="formScreen"] .record-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .form-columns {
+    grid-column: 1;
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .form-preview-panel:not(.rail-release-preview) {
+    display: none;
+  }
+}
