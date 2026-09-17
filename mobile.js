@@ -222,6 +222,28 @@ const desktopFieldLayoutItems = [
 ];
 const desktopActionLayoutItems = [];
 const desktopFieldLayoutOriginals = new Map();
+let ipadEditorPortalMarker = null;
+let ipadEditorPortalSection = null;
+
+function mountIpadEditorPanel(section) {
+  if (!section || ipadEditorPortalSection === section) return;
+  restoreIpadEditorPanel();
+  ipadEditorPortalMarker = document.createComment("ipad-editor-origin");
+  section.parentNode.insertBefore(ipadEditorPortalMarker, section);
+  document.body.appendChild(section);
+  ipadEditorPortalSection = section;
+  document.body.classList.add("ipad-editor-open");
+}
+
+function restoreIpadEditorPanel() {
+  if (ipadEditorPortalSection && ipadEditorPortalMarker?.parentNode) {
+    ipadEditorPortalMarker.parentNode.insertBefore(ipadEditorPortalSection, ipadEditorPortalMarker);
+    ipadEditorPortalMarker.remove();
+  }
+  ipadEditorPortalSection = null;
+  ipadEditorPortalMarker = null;
+  document.body.classList.remove("ipad-editor-open");
+}
 
 function stringValue(value) {
   return value === null || value === undefined
@@ -1571,6 +1593,7 @@ function openFormEditorSection(summaryText) {
     $$("#recordForm details").forEach((item) => item.classList.remove("ipad-editor-panel"));
     section.classList.add("ipad-editor-panel");
     section.open = true;
+    if (isIPadDevice) mountIpadEditorPanel(section);
     if (!section.dataset.editorCloseBound) {
       section.addEventListener("toggle", () => {
         if (!section.open) section.classList.remove("ipad-editor-panel");
@@ -1585,9 +1608,11 @@ function openFormEditorSection(summaryText) {
 }
 
 function closeFormEditorSection(summaryText, restore = false) {
-  const section = $$("#recordForm details").find((item) =>
-    item.querySelector("summary")?.textContent?.trim() === summaryText
-  );
+  const section = ipadEditorPortalSection?.querySelector("summary")?.textContent?.trim() === summaryText
+    ? ipadEditorPortalSection
+    : $$("#recordForm details").find((item) =>
+      item.querySelector("summary")?.textContent?.trim() === summaryText
+    );
   if (!section) return;
   if (restore && section.dataset.editorSnapshot) {
     const snapshot = JSON.parse(section.dataset.editorSnapshot);
@@ -1597,6 +1622,7 @@ function closeFormEditorSection(summaryText, restore = false) {
   section.classList.remove("ipad-editor-panel");
   section.open = false;
   delete section.dataset.editorSnapshot;
+  if (section === ipadEditorPortalSection) restoreIpadEditorPanel();
 }
 
 function submitEditorRecord() {
@@ -2063,6 +2089,11 @@ function renderReadonlyCredits(record) {
 }
 
 function showScreen(screenId, options = {}) {
+  if (screenId !== "formScreen" && ipadEditorPortalSection) {
+    ipadEditorPortalSection.classList.remove("ipad-editor-panel");
+    ipadEditorPortalSection.open = false;
+    restoreIpadEditorPanel();
+  }
   state.activeScreen = screenId;
   document.body.dataset.screen = screenId;
   $$(".screen").forEach((screen) => { screen.hidden = screen.id !== screenId; });

@@ -3206,3 +3206,138 @@ html.is-ipad-device strong {
     display: none;
   }
 }
+
+/* Keep long iPad editors outside Safari's clipped release-details grid. */
+@media (min-width: 768px) and (min-height: 600px) and (orientation: landscape) {
+  html.is-ipad-device body.ipad-editor-open { overflow: hidden; }
+
+  html.is-ipad-device body.ipad-editor-open #recordForm > .sticky-actions,
+  html.is-ipad-device body.ipad-editor-open #recordForm > .landscape-format-dock {
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  html.is-ipad-device body > details.ipad-editor-panel {
+    position: fixed;
+    inset: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)) calc(var(--desktop-rail-width, 190px) + 12px);
+    z-index: 200;
+    display: block;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: #111922;
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.82);
+  }
+
+  html.is-ipad-device body > details.ipad-editor-panel > summary {
+    position: sticky;
+    top: -14px;
+    z-index: 4;
+    display: flex;
+    min-height: 44px;
+    margin: -14px -14px 12px;
+    padding: 0 14px;
+    border-bottom: 1px solid rgba(216, 171, 90, 0.22);
+    background: #111922;
+    color: var(--gold-soft);
+    font-size: 0.9rem;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  html.is-ipad-device body > details.ipad-editor-panel .track-editor,
+  html.is-ipad-device body > details.ipad-editor-panel .credits-editor,
+  html.is-ipad-device body > details.ipad-editor-panel .track-actions,
+  html.is-ipad-device body > details.ipad-editor-panel .section-editor-actions { display: grid; }
+
+  html.is-ipad-device body > details.ipad-editor-panel .track-editor,
+  html.is-ipad-device body > details.ipad-editor-panel .credits-editor {
+    gap: 10px;
+    padding: 0;
+  }
+
+  html.is-ipad-device body > details.ipad-editor-panel .track-card {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  html.is-ipad-device body > details.ipad-editor-panel .track-fields {
+    display: grid;
+    grid-template-columns: 86px 100px minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  html.is-ipad-device body > details.ipad-editor-panel input,
+  html.is-ipad-device body > details.ipad-editor-panel select,
+  html.is-ipad-device body > details.ipad-editor-panel button {
+    min-width: 0;
+    min-height: 42px;
+    padding: 8px 10px;
+    font-size: 0.86rem;
+  }
+
+  html.is-ipad-device body > details.ipad-editor-panel .track-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 0 0;
+  }
+
+  html.is-ipad-device body > details.ipad-editor-panel .track-actions span { grid-column: 1 / -1; }
+
+  html.is-ipad-device body > details.ipad-editor-panel .section-editor-actions {
+    position: sticky;
+    bottom: -14px;
+    z-index: 4;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px -14px -14px;
+    padding: 10px 14px 14px;
+    border-top: 1px solid rgba(216, 171, 90, 0.22);
+    background: #111922;
+  }
+
+  html.is-ipad-device body[data-screen="notesScreen"] .app-main {
+    padding-bottom: clamp(12px, 2vh, 20px);
+  }
+
+  html.is-ipad-device #notesScreen {
+    height: 100%;
+    min-height: 0;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  html.is-ipad-device #notesScreen[hidden] { display: none; }
+
+  html.is-ipad-device #notesScreen .tool-panel {
+    min-height: 0;
+    height: 100%;
+    display: grid;
+    grid-template-rows: auto minmax(150px, 0.8fr) minmax(190px, 1.2fr) auto;
+    gap: 8px;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid rgba(216, 171, 90, 0.16);
+    border-radius: 8px;
+    background: var(--panel);
+  }
+
+  html.is-ipad-device #notesScreen .field {
+    min-height: 0;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  html.is-ipad-device #notesScreen textarea {
+    height: 100%;
+    min-height: 0;
+    resize: none;
+  }
+}
