@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=100">
+    <link rel="stylesheet" href="mobile.css?v=101">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -33,6 +33,8 @@
         <nav class="desktop-rail-nav" aria-label="Desktop navigation">
           <button type="button" data-desktop-action="form"><span>?</span>Add Release</button>
           <button type="button" data-desktop-action="tools"><span>?</span>Import / Export</button>
+          <button type="button" data-desktop-action="previous" aria-label="Previous release"><span>‹</span>Prev</button>
+          <button type="button" data-desktop-action="next" aria-label="Next release"><span>›</span>Next</button>
         </nav>
         <div class="desktop-rail-stats" aria-label="Collection summary">
           <h2>Collection</h2>
@@ -288,6 +290,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=100"></script>
+    <script src="mobile.js?v=101"></script>
   </body>
 </html>

@@ -2099,6 +2099,7 @@ function showScreen(screenId, options = {}) {
   $$(".screen").forEach((screen) => { screen.hidden = screen.id !== screenId; });
   $("#screenKicker").textContent = screenId === "toolsScreen" ? "Tools" : screenId === "formScreen" || screenId === "notesScreen" ? "Add / Edit" : "Collection";
   renderDesktopFormatDock();
+  updateEditorNavigation();
   window.scrollTo({ top: options.scrollTop || 0, behavior: "instant" });
   if (screenId !== "collectionScreen") showFormatNav();
   else window.setTimeout(() => {
@@ -2243,6 +2244,7 @@ function setForm(record = {}) {
   syncIpadFormLayout();
   updateFormPreview();
   renderDesktopFormatDock();
+  updateEditorNavigation();
 }
 
 function updateCoverPreview() {
@@ -2918,6 +2920,34 @@ function editRecord(id) {
   showScreen("formScreen");
 }
 
+function editorNavigationRecords() {
+  return state.records
+    .filter((record) => recordMatchesActiveFormat(record))
+    .sort(compareRecords);
+}
+
+function updateEditorNavigation() {
+  const previousButton = $('[data-desktop-action="previous"]');
+  const nextButton = $('[data-desktop-action="next"]');
+  if (!previousButton || !nextButton) return;
+  const records = editorNavigationRecords();
+  const currentIndex = records.findIndex((record) => record.id === fields.recordId.value);
+  const isEditing = state.activeScreen === "formScreen" && currentIndex >= 0;
+  previousButton.disabled = !isEditing || currentIndex === 0;
+  nextButton.disabled = !isEditing || currentIndex === records.length - 1;
+  previousButton.title = previousButton.disabled ? "No previous release" : `Previous: ${records[currentIndex - 1].artist} - ${records[currentIndex - 1].title}`;
+  nextButton.title = nextButton.disabled ? "No next release" : `Next: ${records[currentIndex + 1].artist} - ${records[currentIndex + 1].title}`;
+}
+
+function navigateEditorRecord(offset) {
+  const records = editorNavigationRecords();
+  const currentIndex = records.findIndex((record) => record.id === fields.recordId.value);
+  const target = records[currentIndex + offset];
+  if (!target) return;
+  state.selectedCatalogueId = target.id;
+  editRecord(target.id);
+}
+
 async function saveForm(event) {
   event.preventDefault();
   let record = readFormRecord();
@@ -2981,6 +3011,8 @@ function setupEvents() {
     button.addEventListener("click", () => {
       if (button.dataset.desktopAction === "form") newRecord();
       if (button.dataset.desktopAction === "tools") showScreen("toolsScreen");
+      if (button.dataset.desktopAction === "previous") navigateEditorRecord(-1);
+      if (button.dataset.desktopAction === "next") navigateEditorRecord(1);
     });
   });
   $("#discogsSearchForm").addEventListener("click", searchDiscogsFromMobileForm);

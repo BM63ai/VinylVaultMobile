@@ -1581,8 +1581,14 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   .desktop-rail-nav {
     display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
     margin-top: 18px;
+  }
+
+  .desktop-rail-nav button[data-desktop-action="form"],
+  .desktop-rail-nav button[data-desktop-action="tools"] {
+    grid-column: 1 / -1;
   }
 
   .desktop-rail-nav button {
@@ -2669,7 +2675,14 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     grid-row: 3;
     align-self: end;
     width: 100%;
-    margin: 0 0 calc(12px + env(safe-area-inset-bottom));
+    gap: 6px;
+    margin: 0 0 calc(8px + env(safe-area-inset-bottom));
+  }
+
+  html.is-ipad-device body[data-screen="formScreen"] .desktop-rail-nav button {
+    min-height: 30px;
+    padding-inline: 7px;
+    font-size: 0.72rem;
   }
 }
 
