@@ -10,7 +10,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=101">
+    <link rel="stylesheet" href="mobile.css?v=102">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -43,6 +43,7 @@
           <div><span>Artists</span><strong id="desktopStatArtists">0</strong></div>
           <div><span>Value</span><strong id="desktopStatValue">-</strong></div>
         </div>
+        <button id="onThisDayCard" class="on-this-day-card" type="button" hidden></button>
       </header>
 
       <main id="appMain" class="app-main">
@@ -240,6 +241,15 @@
             <label class="field"><span>Discogs API Token</span><input id="discogsToken" type="password" autocomplete="off" placeholder="Paste Discogs token"></label>
             <button id="saveDiscogsToken" type="button">Save Token Locally</button>
             <label class="setting-toggle"><input id="hideCollectionValue" type="checkbox"><span>Hide collection value</span></label>
+            <label class="setting-toggle"><input id="hideMatrixNumber" type="checkbox"><span>Hide matrix number</span></label>
+            <label class="setting-toggle"><input id="yearOnly" type="checkbox"><span>Display release year only</span></label>
+            <button id="manageArtistSorts" type="button">Manage Artist Sorting</button>
+            <button id="resetArtistSorts" type="button">Reset Artist Sorting</button>
+            <p class="muted">Artist sorting can be customised by entering a sort name when editing a release.</p>
+          </div>
+          <div class="tool-panel about-panel">
+            <h2>About Vinyl Vault</h2>
+            <p class="muted">Vinyl Vault Mobile keeps your collection and settings on this device. Database and ZIP exports remain compatible with the Microsoft Store edition.</p>
           </div>
         </section>
       </main>
@@ -260,8 +270,17 @@
           </div>
           <button id="discogsModalClose" type="button" aria-label="Close Discogs results">X</button>
         </div>
+        <div id="discogsFilters" class="discogs-filters" hidden>
+          <div class="discogs-format-filters">
+            <button type="button" data-discogs-filter="all">All <span id="discogsCountAll">0</span></button>
+            <button type="button" data-discogs-filter="vinyl">Vinyl <span id="discogsCountVinyl">0</span></button>
+            <button type="button" data-discogs-filter="cassette">Cassette <span id="discogsCountCassette">0</span></button>
+            <button type="button" data-discogs-filter="cd">CD <span id="discogsCountCd">0</span></button>
+          </div>
+          <select id="discogsYearFilter" aria-label="Filter Discogs results by year"></select>
+        </div>
         <div id="discogsResults" class="discogs-results"></div>
-        <p class="discogs-footer">Tap a release to fill the add/edit form.</p>
+        <div class="discogs-footer"><span>Tap a release to fill the add/edit form.</span><button id="discogsLoadMore" type="button" hidden>Load more results</button></div>
       </div>
     </div>
 
@@ -282,6 +301,15 @@
       </div>
     </div>
 
+    <div id="artistSortModal" class="discogs-modal" hidden>
+      <div class="discogs-dialog artist-sort-dialog" role="dialog" aria-modal="true" aria-labelledby="artistSortTitle">
+        <div class="discogs-dialog-header"><div><p>Vinyl Vault Settings</p><h3 id="artistSortTitle">Artist Sorting</h3></div><button id="artistSortClose" type="button">X</button></div>
+        <p class="artist-sort-help">Change sorting without changing the artist name shown in your collection.</p>
+        <div id="artistSortRows" class="artist-sort-rows"></div>
+        <div class="section-editor-actions"><button id="artistSortCancel" type="button">Cancel</button><button id="artistSortSave" class="primary" type="button">Save</button></div>
+      </div>
+    </div>
+
     <datalist id="artistOptions"></datalist>
     <datalist id="genreOptions"></datalist>
     <datalist id="formatOptions"></datalist>
@@ -290,6 +318,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=101"></script>
+    <script src="mobile.js?v=102"></script>
   </body>
 </html>

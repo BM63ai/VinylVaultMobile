@@ -49,6 +49,7 @@ const storeKey = "vinyl-vault-clz-records-v1";
 const dirtyKey = "vinyl-vault-database-dirty-v1";
 const discogsTokenKey = "vinyl-vault-discogs-token-v1";
 const hideCollectionValueKey = "vinyl-vault-hide-collection-value-v1";
+const vaultSettingsKey = "vinyl-vault-settings-v1";
 const coverStoreKey = "vinyl-vault-cover-files-v1";
 const dbName = "vinyl-vault-mobile-db";
 const dbStoreName = "keyval";
@@ -72,6 +73,12 @@ const state = {
   coverArchiveFiles: new Map(),
   coverFileUrls: [],
   discogsResults: [],
+  discogsAllResults: [],
+  discogsFormatFilter: "all",
+  discogsYearFilter: "all",
+  discogsSearchRequest: null,
+  discogsPage: 1,
+  discogsPages: 1,
   discogsImageLoadId: 0,
   discogsToken: "",
   activeScreen: "collectionScreen",
@@ -81,6 +88,9 @@ const state = {
   lastCollectionScrollTop: 0,
   formatNavHidden: false,
   hideCollectionValue: false,
+  vaultSettings: { hideMatrixNumber: false, yearOnly: false },
+  onThisDayRecordId: "",
+  selectedGenres: [],
   barcodeScanActive: false,
   barcodeScanBuffer: "",
   barcodeScanTimer: null,
@@ -245,6 +255,45 @@ function restoreIpadEditorPanel() {
   document.body.classList.remove("ipad-editor-open");
 }
 
+function loadVaultSettings() {
+  try {
+    return { hideMatrixNumber: false, yearOnly: false, ...JSON.parse(localStorage.getItem(vaultSettingsKey) || "{}") };
+  } catch {
+    return { hideMatrixNumber: false, yearOnly: false };
+  }
+}
+
+function saveVaultSettings() {
+  localStorage.setItem(vaultSettingsKey, JSON.stringify(state.vaultSettings));
+}
+
+function applyVaultSettings() {
+  const hideMatrix = Boolean(state.vaultSettings.hideMatrixNumber);
+  fields.matrixNumber.disabled = hideMatrix;
+  fields.matrixNumber.closest("label")?.classList.toggle("setting-hidden-field", hideMatrix);
+  if (hideMatrix) fields.matrixNumber.placeholder = "Hidden in Settings";
+  else fields.matrixNumber.placeholder = "Runout / matrix";
+  $("#hideMatrixNumber").checked = hideMatrix;
+  $("#yearOnly").checked = Boolean(state.vaultSettings.yearOnly);
+  if (fields.year.dataset.fullDate) {
+    const fullDate = cleanYear(fields.year.dataset.fullDate);
+    fields.year.value = state.vaultSettings.yearOnly ? (fullDate.match(/\d{4}/)?.[0] || fullDate) : fullDate;
+  }
+}
+
+function setReleaseDateField(value) {
+  const fullDate = cleanYear(value);
+  fields.year.dataset.fullDate = fullDate;
+  fields.year.value = state.vaultSettings.yearOnly ? (fullDate.match(/\d{4}/)?.[0] || fullDate) : fullDate;
+}
+
+function formReleaseDateValue() {
+  const shown = cleanYear(fields.year.value);
+  const stored = cleanYear(fields.year.dataset.fullDate || "");
+  const storedYear = stored.match(/\d{4}/)?.[0] || stored;
+  return state.vaultSettings.yearOnly && stored && shown === storedYear ? stored : shown;
+}
+
 function stringValue(value) {
   return value === null || value === undefined
     ? ""
@@ -368,6 +417,15 @@ function normalizeGenre(genre) {
   if (!value || /^other$/i.test(value)) return "";
   if (/^disco\s*\/\s*grunge$/i.test(value)) return "Disco";
   return genres.find((item) => item.toLowerCase() === value.toLowerCase()) || value;
+}
+
+function normalizeGenres(value) {
+  const values = Array.isArray(value) ? value : stringValue(value).split(",");
+  return uniqueCleanValues(values.map(normalizeGenre).filter(Boolean)).slice(0, 3);
+}
+
+function genreText(value) {
+  return normalizeGenres(value).join(", ");
 }
 
 function normalizeFormat(format) {
@@ -498,8 +556,14 @@ function applyFormatDefaults() {
   }
 }
 
-function sortArtist(artist) {
-  return stringValue(artist).replace(/^the\s+/i, "");
+function displayArtistName(artist) {
+  const value = stringValue(artist).trim();
+  const trailingArticle = value.match(/^(.+?),\s*The$/i);
+  return trailingArticle ? `The ${trailingArticle[1].trim()}` : value;
+}
+
+function sortArtist(artist, record = null) {
+  return (stringValue(record?.artistSort) || displayArtistName(artist)).replace(/^the\s+/i, "");
 }
 
 function normalizeTrackSide(value) {
@@ -587,8 +651,9 @@ function normalizeImportedRecord(record = {}) {
     ...record,
     id: record.id || crypto.randomUUID(),
     artist: stringValue(record.artist),
+    artistSort: stringValue(record.artistSort),
     title: stringValue(record.title),
-    genre: normalizeGenre(record.genre),
+    genre: genreText(record.genre),
     format: normalizeFormat(record.format),
     year: cleanYear(record.year || record.releaseDate),
     label: stringValue(record.label),
@@ -1011,6 +1076,31 @@ function closeDropdownManager() {
   $("#dropdownModal").hidden = true;
 }
 
+function renderArtistSortRows() {
+  const artists = [...new Map(state.records.map((record) => [displayArtistName(record.artist).toLowerCase(), displayArtistName(record.artist)]).filter(([key]) => key)).values()]
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  $("#artistSortRows").innerHTML = artists.length ? artists.map((artist) => {
+    const record = state.records.find((item) => displayArtistName(item.artist).toLowerCase() === artist.toLowerCase());
+    return `<label><span>${escapeHtml(artist)}</span><input data-artist-sort="${escapeHtml(artist)}" value="${escapeHtml(record?.artistSort || "")}" placeholder="Default: ${escapeHtml(sortArtist(artist))}"></label>`;
+  }).join("") : `<p class="muted">No artists are available yet.</p>`;
+}
+
+function openArtistSorts() {
+  renderArtistSortRows();
+  $("#artistSortModal").hidden = false;
+}
+
+async function saveArtistSorts() {
+  $$('[data-artist-sort]').forEach((input) => {
+    state.records.forEach((record) => {
+      if (displayArtistName(record.artist).toLowerCase() === input.dataset.artistSort.toLowerCase()) record.artistSort = input.value.trim();
+    });
+  });
+  await saveLocal(true, "Artist sorting updated.");
+  $("#artistSortModal").hidden = true;
+  renderAll();
+}
+
 async function removeManagedDropdownValue() {
   const field = $("#dropdownManageField").value;
   const value = $("#dropdownManageValue").value;
@@ -1054,11 +1144,40 @@ function renderComboMenu(input) {
     : `<div class="combo-empty">No matches</div>`;
   menu.querySelectorAll("[data-combo-value]").forEach((button) => {
     button.addEventListener("click", () => {
-      input.value = button.dataset.comboValue;
+      if (input === fields.genre) {
+        addSelectedGenre(button.dataset.comboValue);
+        input.value = "";
+      } else input.value = button.dataset.comboValue;
       input.dispatchEvent(new Event("change", { bubbles: true }));
       hideComboMenus();
     });
   });
+}
+
+function renderGenreTags() {
+  const host = $("#genreTags");
+  if (!host) return;
+  host.innerHTML = state.selectedGenres.map((genre) => `<span class="genre-tag">${escapeHtml(genre)}<button type="button" data-remove-genre="${escapeHtml(genre)}" aria-label="Remove ${escapeHtml(genre)}">×</button></span>`).join("");
+  $$('[data-remove-genre]').forEach((button) => button.addEventListener("click", () => {
+    state.selectedGenres = state.selectedGenres.filter((genre) => genre.toLowerCase() !== button.dataset.removeGenre.toLowerCase());
+    renderGenreTags();
+    updateFormPreview();
+  }));
+  fields.genre.hidden = state.selectedGenres.length >= 3;
+  fields.genre.closest(".combo-field")?.querySelector(".combo-toggle")?.toggleAttribute("disabled", state.selectedGenres.length >= 3);
+}
+
+function setSelectedGenres(value) {
+  state.selectedGenres = normalizeGenres(value);
+  fields.genre.value = "";
+  renderGenreTags();
+}
+
+function addSelectedGenre(value) {
+  const genre = normalizeGenre(value);
+  if (!genre || state.selectedGenres.length >= 3 || state.selectedGenres.some((item) => item.toLowerCase() === genre.toLowerCase())) return;
+  state.selectedGenres.push(genre);
+  renderGenreTags();
 }
 
 function discogsApiUrl(path, params = {}) {
@@ -1181,6 +1300,8 @@ function discogsImageFallback(item = {}) {
 }
 
 function openDiscogsModal(message = "Searching Discogs...") {
+  $("#discogsFilters").hidden = true;
+  $("#discogsLoadMore").hidden = true;
   $("#discogsResults").innerHTML = `<div class="discogs-empty">${escapeHtml(message)}</div>`;
   $("#discogsModal").hidden = false;
 }
@@ -1190,11 +1311,26 @@ function closeDiscogsModal() {
 }
 
 function renderDiscogsResults(results = []) {
-  state.discogsResults = results;
+  if (arguments.length) state.discogsAllResults = results;
+  const grouped = state.discogsFormatFilter === "all" ? state.discogsAllResults : state.discogsAllResults.filter((result) => discogsFormatGroup(result) === state.discogsFormatFilter);
+  const years = [...new Set(grouped.map((result) => String(result.year || "unknown")))].sort((a, b) => a === "unknown" ? 1 : b === "unknown" ? -1 : Number(a) - Number(b));
+  if (state.discogsYearFilter !== "all" && !years.includes(state.discogsYearFilter)) state.discogsYearFilter = "all";
+  $("#discogsYearFilter").innerHTML = `<option value="all">All years (${grouped.length})</option>${years.map((year) => `<option value="${escapeHtml(year)}">${year === "unknown" ? "Unknown year" : year}</option>`).join("")}`;
+  $("#discogsYearFilter").value = state.discogsYearFilter;
+  const filtered = state.discogsYearFilter === "all" ? grouped : grouped.filter((result) => String(result.year || "unknown") === state.discogsYearFilter);
+  state.discogsResults = sortDiscogsResultsForMobile(filtered, { artist: fields.artist.value.trim(), title: fields.title.value.trim(), catno: fields.catalogueNumber.value.trim(), formatKeywords: discogsFormatKeywords(fields.format.value) });
+  const counts = state.discogsAllResults.reduce((value, result) => { value.all += 1; const group = discogsFormatGroup(result); if (group in value) value[group] += 1; return value; }, { all: 0, vinyl: 0, cassette: 0, cd: 0 });
+  $("#discogsCountAll").textContent = counts.all;
+  $("#discogsCountVinyl").textContent = counts.vinyl;
+  $("#discogsCountCassette").textContent = counts.cassette;
+  $("#discogsCountCd").textContent = counts.cd;
+  $$('[data-discogs-filter]').forEach((button) => button.classList.toggle("active", button.dataset.discogsFilter === state.discogsFormatFilter));
+  $("#discogsFilters").hidden = false;
+  $("#discogsLoadMore").hidden = state.discogsPage >= state.discogsPages;
   state.discogsImageLoadId += 1;
   const imageLoadId = state.discogsImageLoadId;
-  $("#discogsResults").innerHTML = results.length
-    ? results.map((result, index) => `
+  $("#discogsResults").innerHTML = state.discogsResults.length
+    ? state.discogsResults.map((result, index) => `
       <button class="discogs-result" type="button" data-discogs-index="${index}">
         <img src="${escapeHtml(discogsImageSrc(result))}" data-discogs-image-index="${index}" data-fallback-src="${escapeHtml(discogsImageFallback(result))}" alt="" onerror="const fallback=this.dataset.fallbackSrc||'${blankCover}';this.onerror=null;this.src=this.src===fallback?'${blankCover}':fallback;">
         <span class="discogs-result-copy">
@@ -1207,7 +1343,46 @@ function renderDiscogsResults(results = []) {
   $$("#discogsResults [data-discogs-index]").forEach((button) => {
     button.addEventListener("click", () => applyDiscogsResult(Number(button.dataset.discogsIndex)));
   });
-  hydrateDiscogsResultImages(results, imageLoadId);
+  hydrateDiscogsResultImages(state.discogsResults, imageLoadId);
+}
+
+function discogsFormatGroup(result = {}) {
+  const text = (Array.isArray(result.format) ? result.format.join(" ") : stringValue(result.format)).toLowerCase();
+  if (text.includes("cassette")) return "cassette";
+  if (/\b(cd|sacd)\b|compact disc/.test(text)) return "cd";
+  if (/vinyl|\blp\b|7|10|12|picture disc|flexi/.test(text)) return "vinyl";
+  return "other";
+}
+
+function preferredDiscogsFormatFilter(format = "") {
+  const value = stringValue(format).toLowerCase();
+  if (value.includes("cass")) return "cassette";
+  if (value.includes("cd") || value.includes("sacd")) return "cd";
+  if (/album|vinyl|7|10|12|flexi/.test(value)) return "vinyl";
+  return "all";
+}
+
+async function loadMoreDiscogsResults() {
+  if (!state.discogsSearchRequest || state.discogsPage >= state.discogsPages) return;
+  const button = $("#discogsLoadMore");
+  button.disabled = true;
+  button.textContent = "Loading...";
+  try {
+    const nextPage = state.discogsPage + 1;
+    const response = await fetch(discogsApiUrl("database/search", { ...state.discogsSearchRequest, page: nextPage }));
+    if (!response.ok) throw new Error(`Discogs search failed (${response.status}).`);
+    const payload = await response.json();
+    const seen = new Set(state.discogsAllResults.map((result) => result.id));
+    state.discogsAllResults.push(...(payload.results || []).filter((result) => !isUnofficialDiscogsResult(result) && !seen.has(result.id)));
+    state.discogsPage = Number(payload.pagination?.page) || nextPage;
+    state.discogsPages = Number(payload.pagination?.pages) || state.discogsPages;
+    renderDiscogsResults();
+  } catch (error) {
+    alert(error.message || "More Discogs results could not be loaded.");
+  } finally {
+    button.disabled = false;
+    button.textContent = "Load more results";
+  }
 }
 
 async function hydrateDiscogsResultImages(results = [], imageLoadId = 0) {
@@ -1272,11 +1447,11 @@ function applyDiscogsReleaseToForm(result = {}, release = {}) {
   const titleParts = discogsTitleParts(result.title || release.title);
   fields.artist.value = titleParts.artist || fields.artist.value;
   fields.title.value = release.title || titleParts.title || fields.title.value;
-  fields.genre.value = (release.genres || [])[0] || fields.genre.value;
+  setSelectedGenres(genreText([...(release.styles || []), ...(release.genres || [])]) || genreText(state.selectedGenres));
   fields.format.value = mobileDiscogsFormat(result, release) || fields.format.value;
   fields.label.value = release.labels?.[0]?.name || result.label?.[0] || fields.label.value;
   fields.catalogueNumber.value = release.labels?.[0]?.catno || result.catno?.[0] || fields.catalogueNumber.value;
-  fields.year.value = release.released || release.year || result.year || fields.year.value;
+  setReleaseDateField(release.released || release.year || result.year || fields.year.value);
   fields.country.value = release.country || result.country || fields.country.value;
   fields.barCode.value = (release.identifiers || []).find((item) => /barcode/i.test(item.type || ""))?.value || fields.barCode.value;
   fields.matrixNumber.value = (release.identifiers || []).find((item) => /matrix|runout/i.test(item.type || ""))?.value || fields.matrixNumber.value;
@@ -1333,38 +1508,25 @@ async function searchDiscogsFromMobileForm() {
   searchButton.disabled = true;
   searchButton.textContent = "Searching...";
   try {
-    const baseParams = {
-      type: "release",
-      per_page: 25
-    };
-    if (artist) baseParams.artist = artist;
-    if (title) baseParams.release_title = title;
-    if (barcode) baseParams.barcode = barcode;
-    if (catno) baseParams.catno = catno;
-    const response = await fetch(discogsApiUrl("database/search", baseParams));
-    if (!response.ok) throw new Error(`Discogs search failed (${response.status}).`);
-    const payload = await response.json();
-    const payloads = [payload];
-    const formatKeywords = discogsFormatKeywords(format);
-    if (!barcode && formatKeywords.length && (artist || title || catno)) {
-      const broadResponse = await fetch(discogsApiUrl("database/search", {
-        ...baseParams,
-        q: [artist, title, catno, ...formatKeywords].filter(Boolean).join(" ")
-      }));
-      if (broadResponse.ok) payloads.push(await broadResponse.json());
+    const candidates = [];
+    if (barcode) candidates.push({ type: "release", per_page: 25, barcode });
+    if (catno) candidates.push({ type: "release", per_page: 25, catno });
+    if (artist || title) candidates.push({ type: "release", per_page: 25, artist, release_title: title });
+    let payload = { results: [], pagination: {} };
+    let baseParams = candidates[0];
+    for (const candidate of candidates) {
+      const response = await fetch(discogsApiUrl("database/search", { ...candidate, page: 1 }));
+      if (!response.ok) throw new Error(`Discogs search failed (${response.status}).`);
+      payload = await response.json();
+      baseParams = candidate;
+      if ((payload.results || []).some((result) => !isUnofficialDiscogsResult(result))) break;
     }
-    const seen = new Set();
-    const combinedResults = [];
-    payloads.flatMap((item) => Array.isArray(item.results) ? item.results : []).forEach((result) => {
-      const key = result.id || [result.title, result.catno, result.year].join("|");
-      if (seen.has(key)) return;
-      seen.add(key);
-      combinedResults.push(result);
-    });
-    const results = sortDiscogsResultsForMobile(
-      combinedResults.filter((result) => !isUnofficialDiscogsResult(result)),
-      { artist, title, catno, formatKeywords }
-    ).slice(0, 25);
+    const results = (payload.results || []).filter((result) => !isUnofficialDiscogsResult(result));
+    state.discogsSearchRequest = baseParams;
+    state.discogsPage = Number(payload.pagination?.page) || 1;
+    state.discogsPages = Number(payload.pagination?.pages) || 1;
+    state.discogsFormatFilter = preferredDiscogsFormatFilter(format);
+    state.discogsYearFilter = "all";
     $("#discogsModal").hidden = false;
     renderDiscogsResults(results);
   } catch (error) {
@@ -1408,6 +1570,21 @@ function setupMobileCombos() {
     menu.className = "combo-menu";
     menu.hidden = true;
     wrapper.append(button, menu);
+    if (input === fields.genre) {
+      const tags = document.createElement("div");
+      tags.id = "genreTags";
+      tags.className = "genre-tags";
+      wrapper.insertBefore(tags, input);
+      input.placeholder = "Add genre";
+      input.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== ",") return;
+        event.preventDefault();
+        addSelectedGenre(input.value);
+        input.value = "";
+        hideComboMenus();
+        updateFormPreview();
+      });
+    }
     button.addEventListener("click", () => {
       if (menu.hidden) showComboMenu(input);
       else menu.hidden = true;
@@ -1452,7 +1629,7 @@ function updateFormPreview() {
   if (!panel) return;
   const rows = [
     ["Format", displayFormat(currentFormCategory())],
-    ["Genre", fields.genre.value],
+    ["Genre", genreText(state.selectedGenres)],
     ["Release Date", fields.year.value],
     ["Label", fields.label.value],
     ["Catalogue No.", fields.catalogueNumber.value],
@@ -1685,7 +1862,7 @@ function refreshOptions() {
   const countryValues = [...countries, ...scopedRecords.map((record) => record.country).filter(Boolean)];
   const formatValues = [...formatOptions, ...state.records.map((record) => dropdownFormatValue(record.format)).filter(Boolean)];
   fillDatalist("#artistOptions", artists);
-  fillDatalist("#genreOptions", [...genres, ...state.records.map((record) => record.genre).filter(Boolean)]);
+  fillDatalist("#genreOptions", [...genres, ...state.records.flatMap((record) => normalizeGenres(record.genre))]);
   fillDatalist("#formatOptions", formatValues);
   fillDatalist("#labelOptions", [...recordLabels, ...labels]);
   fillDatalist("#countryOptions", countryValues);
@@ -1772,7 +1949,7 @@ function compareRecords(a, b) {
 }
 
 function compareArtistDate(a, b) {
-  return sortArtist(a.artist).localeCompare(sortArtist(b.artist), undefined, { sensitivity: "base" })
+  return sortArtist(a.artist, a).localeCompare(sortArtist(b.artist, b), undefined, { sensitivity: "base" })
     || releaseDateSortKey(a.year) - releaseDateSortKey(b.year)
     || stringValue(a.title).localeCompare(stringValue(b.title), undefined, { sensitivity: "base" });
 }
@@ -1802,6 +1979,33 @@ function renderStats() {
   $("#desktopStatFormats").textContent = formats;
   $("#desktopStatArtists").textContent = artists;
   $("#desktopStatValue").textContent = value;
+}
+
+function onThisDayParts(value) {
+  const match = cleanYear(value).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  return match ? { day: Number(match[1]), month: Number(match[2]), year: Number(match[3]) } : null;
+}
+
+function renderOnThisDay() {
+  const card = $("#onThisDayCard");
+  if (!card) return;
+  const today = new Date();
+  const matches = state.records.filter((record) => {
+    const date = onThisDayParts(record.year);
+    return date && date.day === today.getDate() && date.month === today.getMonth() + 1;
+  });
+  if (!matches.length) {
+    state.onThisDayRecordId = "";
+    card.hidden = true;
+    return;
+  }
+  if (!matches.some((record) => record.id === state.onThisDayRecordId)) {
+    state.onThisDayRecordId = matches[Math.floor(Math.random() * matches.length)].id;
+  }
+  const record = matches.find((item) => item.id === state.onThisDayRecordId) || matches[0];
+  const years = Math.max(0, today.getFullYear() - onThisDayParts(record.year).year);
+  card.innerHTML = `<strong>On This Day</strong><span class="on-this-day-cover">${coverImage(record.cover)}</span><span>${escapeHtml(displayArtistName(record.artist) || "Unknown artist")}</span><small>${years ? `Released ${years} year${years === 1 ? "" : "s"} ago` : "Released this year"}</small>`;
+  card.hidden = false;
 }
 
 function cardDetailRows(record) {
@@ -1868,7 +2072,7 @@ function renderDesktopCollectionCatalogue() {
             <tbody>
               ${state.filtered.length ? state.filtered.map((record) => `
                 <tr class="${record.id === state.selectedCatalogueId ? "selected" : ""}" data-catalogue-id="${escapeHtml(record.id)}" tabindex="0">
-                  <td>${escapeHtml(record.artist || "Unknown artist")}</td>
+                  <td>${escapeHtml(displayArtistName(record.artist) || "Unknown artist")}</td>
                   <td>${escapeHtml(record.title || "Untitled Release")}</td>
                   <td>${escapeHtml(record.year || "-")}</td>
                   <td>${escapeHtml(record.label || "-")}</td>
@@ -1882,8 +2086,8 @@ function renderDesktopCollectionCatalogue() {
       <aside class="desktop-catalogue-preview">
         ${selected ? `
           <div class="preview-title">
-            <strong>${escapeHtml(selected.artist || "Unknown artist")}</strong>
-            <span>${escapeHtml(selected.title || "Untitled Release")}</span>
+            <strong>${escapeHtml(displayArtistName(selected.artist) || "Unknown artist")}</strong>
+        <span>${escapeHtml(selected.title || "Untitled Release")}</span>
           </div>
           <div class="preview-cover" role="button" tabindex="0" aria-label="Enlarge cover image">${coverImage(selected.cover)}</div>
           <h3>Details</h3>
@@ -1977,7 +2181,7 @@ function renderCards() {
       <button class="card-main" type="button" data-view-id="${escapeHtml(record.id)}">
         <span class="thumb">${coverImage(record.cover)}</span>
         <span class="record-copy">
-          <h3>${escapeHtml(record.artist || "Unknown artist")}</h3>
+          <h3>${escapeHtml(displayArtistName(record.artist) || "Unknown artist")}</h3>
           <p>${escapeHtml(record.title || "Untitled Release")}</p>
           <span class="record-facts">
             ${cardDetailRows(record).map(([name, value]) => `<span class="record-fact"><span>${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong></span>`).join("")}
@@ -2004,6 +2208,7 @@ function renderCards() {
 function renderAll() {
   refreshOptions();
   renderStats();
+  renderOnThisDay();
   renderCards();
 }
 
@@ -2058,7 +2263,7 @@ function openDetail(id) {
     <div class="detail-hero">
       <button class="detail-cover" type="button">${coverImage(record.cover)}</button>
       <div>
-        <p class="muted">${escapeHtml(record.artist || "Unknown artist")}</p>
+        <p class="muted">${escapeHtml(displayArtistName(record.artist) || "Unknown artist")}</p>
         <h2>${escapeHtml(record.title || "Untitled Release")}</h2>
         <button id="editFromDetail" class="primary" type="button">Edit Record</button>
       </div>
@@ -2179,10 +2384,25 @@ function renderCreditsEditor(credits = {}) {
   const normalized = normalizeCredits(credits);
   $("#creditsEditor").innerHTML = Object.keys(creditGroups).map((key) => `
     <div class="field">
-      <span>${escapeHtml(creditLabels[key])}</span>
+      <span class="credit-group-heading">${escapeHtml(creditLabels[key])}${key === "bandMembers" ? `<span class="credit-tools"><button type="button" data-credit-action="copy">Copy</button><button type="button" data-credit-action="paste">Paste</button><button type="button" data-credit-action="clean">Clean</button><button type="button" data-credit-action="clear">Clear</button></span>` : ""}</span>
       ${Array.from({ length: creditGroups[key] }, (_, index) => `<input data-credit="${key}" value="${escapeHtml(normalized[key][index] || "")}">`).join("")}
     </div>
   `).join("");
+  $$('[data-credit-action]').forEach((button) => button.addEventListener("click", () => handleBandMemberAction(button.dataset.creditAction)));
+}
+
+let copiedBandMembers = [];
+
+function handleBandMemberAction(action) {
+  const inputs = $$('[data-credit="bandMembers"]');
+  if (action === "copy") copiedBandMembers = inputs.map((input) => input.value.trim());
+  if (action === "paste") inputs.forEach((input, index) => { input.value = copiedBandMembers[index] || ""; });
+  if (action === "clear" && confirm("Clear all band-member fields?")) inputs.forEach((input) => { input.value = ""; });
+  if (action === "clean") {
+    const saved = new Set(state.records.flatMap((record) => normalizeCredits(record.credits).bandMembers).map((name) => name.toLowerCase()));
+    inputs.forEach((input) => { if (input.value.trim() && !saved.has(input.value.trim().toLowerCase())) input.value = ""; });
+  }
+  updateFormPreview();
 }
 
 function readCreditsEditor() {
@@ -2208,13 +2428,13 @@ function clearPendingCover() {
 function setForm(record = {}) {
   const normalized = normalizeImportedRecord(record);
   fields.recordId.value = record.id || "";
-  fields.artist.value = normalized.artist;
+  fields.artist.value = displayArtistName(normalized.artist);
   fields.title.value = normalized.title;
-  fields.genre.value = normalized.genre;
+  setSelectedGenres(normalized.genre);
   fields.format.value = record.format ? dropdownFormatValue(normalized.format) : "";
   fields.label.value = normalized.label;
   fields.catalogueNumber.value = normalized.catalogueNumber;
-  fields.year.value = normalized.year;
+  setReleaseDateField(normalized.year);
   fields.country.value = normalized.country;
   fields.speed.value = normalized.speed;
   fields.tracks.value = normalized.tracks || "";
@@ -2239,12 +2459,13 @@ function setForm(record = {}) {
   updateCoverPreview();
   $("#deleteRecord").hidden = !record.id;
   $("#formMode").textContent = record.id ? "Edit Record" : "Add Record";
-  $("#formTitle").textContent = record.id ? `${normalized.artist || "Unknown artist"} - ${normalized.title || "Untitled Release"}` : "Release Details";
+  $("#formTitle").textContent = record.id ? `${displayArtistName(normalized.artist) || "Unknown artist"} - ${normalized.title || "Untitled Release"}` : "Release Details";
   activateIpadFormSection($$("#recordForm details")[0]);
   syncIpadFormLayout();
   updateFormPreview();
   renderDesktopFormatDock();
   updateEditorNavigation();
+  applyVaultSettings();
 }
 
 function updateCoverPreview() {
@@ -2322,11 +2543,11 @@ function readFormRecord() {
     id: fields.recordId.value || crypto.randomUUID(),
     artist: fields.artist.value.trim(),
     title: fields.title.value.trim(),
-    genre: fields.genre.value,
+    genre: genreText(state.selectedGenres.length ? state.selectedGenres : fields.genre.value),
     format: currentStoredFormat(),
     label: fields.label.value.trim(),
     catalogueNumber: fields.catalogueNumber.value.trim(),
-    year: fields.year.value,
+    year: formReleaseDateValue(),
     country: fields.country.value.trim(),
     speed: fields.speed.value,
     tracks: countTrackRows(listing) || Number(fields.tracks.value) || "",
@@ -2342,7 +2563,7 @@ function readFormRecord() {
     limitedTotal: cleanLimitedNumber(fields.limitedTotal.value),
     vinylColour: fields.vinylColour.value.trim(),
     barCode: fields.barCode.value.trim(),
-    matrixNumber: fields.matrixNumber.value.trim(),
+    matrixNumber: state.vaultSettings.hideMatrixNumber ? existing.matrixNumber : fields.matrixNumber.value.trim(),
     cover: fields.cover.value.trim(),
     notes: fields.notes.value.trim(),
     releaseInfo: fields.releaseInfo.value.trim(),
@@ -3210,6 +3431,30 @@ function setupEvents() {
     renderStats();
     $("#dataStatus").textContent = state.hideCollectionValue ? "Collection value hidden." : "Collection value visible.";
   });
+  $("#hideMatrixNumber").addEventListener("change", () => {
+    state.vaultSettings.hideMatrixNumber = $("#hideMatrixNumber").checked;
+    saveVaultSettings();
+    applyVaultSettings();
+  });
+  $("#yearOnly").addEventListener("change", () => {
+    state.vaultSettings.yearOnly = $("#yearOnly").checked;
+    saveVaultSettings();
+    applyVaultSettings();
+  });
+  $("#resetArtistSorts").addEventListener("click", async () => {
+    if (!confirm("Reset all custom artist sorting?")) return;
+    state.records.forEach((record) => { record.artistSort = ""; });
+    await saveLocal(true, "Artist sorting reset.");
+    renderAll();
+  });
+  $("#manageArtistSorts").addEventListener("click", openArtistSorts);
+  $("#artistSortClose").addEventListener("click", () => { $("#artistSortModal").hidden = true; });
+  $("#artistSortCancel").addEventListener("click", () => { $("#artistSortModal").hidden = true; });
+  $("#artistSortSave").addEventListener("click", saveArtistSorts);
+  $("#onThisDayCard").addEventListener("click", () => {
+    const record = state.records.find((item) => item.id === state.onThisDayRecordId);
+    if (record) editRecord(record.id);
+  });
   $("#saveDiscogsToken").addEventListener("click", async () => {
     const token = $("#discogsToken").value.trim();
     state.discogsToken = token;
@@ -3221,6 +3466,18 @@ function setupEvents() {
   $("#discogsModal").addEventListener("click", (event) => {
     if (event.target === $("#discogsModal")) closeDiscogsModal();
   });
+  $("#discogsFilters").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-discogs-filter]");
+    if (!button) return;
+    state.discogsFormatFilter = button.dataset.discogsFilter;
+    state.discogsYearFilter = "all";
+    renderDiscogsResults();
+  });
+  $("#discogsYearFilter").addEventListener("change", () => {
+    state.discogsYearFilter = $("#discogsYearFilter").value;
+    renderDiscogsResults();
+  });
+  $("#discogsLoadMore").addEventListener("click", loadMoreDiscogsResults);
   $("#dropdownModalClose").addEventListener("click", closeDropdownManager);
   $("#dropdownModal").addEventListener("click", (event) => {
     if (event.target === $("#dropdownModal")) closeDropdownManager();
@@ -3241,6 +3498,8 @@ async function init() {
   const hideValueSetting = await storedValue(hideCollectionValueKey, false);
   state.hideCollectionValue = hideValueSetting === true || hideValueSetting === "true";
   $("#hideCollectionValue").checked = state.hideCollectionValue;
+  state.vaultSettings = loadVaultSettings();
+  applyVaultSettings();
   document.body.dataset.screen = state.activeScreen;
   state.discogsToken = stringValue(await storedValue(discogsTokenKey, ""));
   $("#discogsToken").value = state.discogsToken;
