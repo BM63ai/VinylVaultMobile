@@ -2050,6 +2050,10 @@ function renderDesktopCollectionCatalogue() {
             <h2>${escapeHtml(formatLabel(state.activeFormat))}</h2>
           </div>
           <div class="desktop-catalogue-actions">
+            <div class="desktop-catalogue-top-nav">
+              <button id="desktopCatalogueInput" type="button">Input Screen</button>
+              <button id="desktopCatalogueTools" type="button">Import / Export</button>
+            </div>
             <div class="desktop-catalogue-count">${state.filtered.length} ${state.filtered.length === 1 ? "record" : "records"}</div>
             <label class="desktop-catalogue-search">
               <span>Search</span>
@@ -2141,6 +2145,10 @@ function renderDesktopCollectionCatalogue() {
     const record = state.records.find((item) => item.id === state.selectedCatalogueId);
     if (record) editRecord(record.id);
   };
+  const inputButton = $("#desktopCatalogueInput");
+  if (inputButton) inputButton.onclick = () => showScreen("formScreen");
+  const toolsButton = $("#desktopCatalogueTools");
+  if (toolsButton) toolsButton.onclick = () => showScreen("toolsScreen");
   const catalogueSearch = $("#desktopCatalogueSearch");
   if (catalogueSearch) catalogueSearch.addEventListener("input", () => {
     const nextQuery = catalogueSearch.value;
