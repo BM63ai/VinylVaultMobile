@@ -2247,6 +2247,47 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     padding: 0;
   }
 
+  body[data-screen="formScreen"] label:has(#genre) .combo-field {
+    grid-template-columns: minmax(0, max-content) minmax(64px, 1fr) 26px;
+    align-items: center;
+  }
+
+  body[data-screen="formScreen"] label:has(#genre) .genre-tags {
+    grid-column: 1;
+    grid-row: 1;
+    max-width: 138px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  body[data-screen="formScreen"] label:has(#genre) .genre-tags::-webkit-scrollbar {
+    display: none;
+  }
+
+  body[data-screen="formScreen"] label:has(#genre) .genre-tag {
+    flex: 0 0 auto;
+    padding: 3px 4px 3px 7px;
+    font-size: 0.66rem;
+  }
+
+  body[data-screen="formScreen"] label:has(#genre) .genre-tag button {
+    width: 20px;
+    min-width: 20px;
+    min-height: 20px;
+    padding: 0;
+  }
+
+  body[data-screen="formScreen"] label:has(#genre) #genre {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  body[data-screen="formScreen"] label:has(#genre) .combo-toggle {
+    grid-column: 3;
+    grid-row: 1;
+  }
+
   body[data-screen="formScreen"] .cover-preview {
     display: none;
   }
