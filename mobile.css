@@ -2271,16 +2271,28 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 
   body[data-screen="formScreen"] label:has(#genre) .genre-tag {
     flex: 0 0 auto;
-    height: 24px;
-    padding: 2px 3px 2px 7px;
+    height: 20px;
+    gap: 2px;
+    padding: 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--text);
     font-size: 0.66rem;
   }
 
+  body[data-screen="formScreen"] label:has(#genre) .genre-tag + .genre-tag::before {
+    content: ",";
+    color: var(--muted);
+  }
+
   body[data-screen="formScreen"] label:has(#genre) .genre-tag button {
-    width: 20px;
-    min-width: 20px;
-    min-height: 18px;
+    width: 16px;
+    min-width: 16px;
+    min-height: 16px;
     padding: 0;
+    color: var(--muted);
+    font-size: 0.72rem;
   }
 
   body[data-screen="formScreen"] label:has(#genre) #genre {
