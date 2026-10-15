@@ -2279,6 +2279,8 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     background: transparent;
     color: var(--text);
     font-size: 0.66rem;
+    letter-spacing: normal;
+    text-transform: none;
   }
 
   body[data-screen="formScreen"] label:has(#genre) .genre-tag + .genre-tag::before {

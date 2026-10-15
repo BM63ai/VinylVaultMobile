@@ -1575,7 +1575,7 @@ function setupMobileCombos() {
       tags.id = "genreTags";
       tags.className = "genre-tags";
       wrapper.insertBefore(tags, input);
-      input.placeholder = "Add genre";
+      input.placeholder = "";
       input.addEventListener("keydown", (event) => {
         if (event.key !== "Enter" && event.key !== ",") return;
         event.preventDefault();
