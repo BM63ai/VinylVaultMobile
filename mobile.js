@@ -3213,7 +3213,23 @@ async function createZipBlob(fileEntries) {
   return new Blob([...localParts, ...centralParts, endHeader], { type: "application/zip" });
 }
 
-function readZipEntries(arrayBuffer) {
+async function inflateZipData(compressedBytes, expectedSize) {
+  if (typeof DecompressionStream !== "function") {
+    throw new Error("This browser cannot decompress Microsoft Vinyl Vault backups. Update iOS and try again.");
+  }
+  let inflater;
+  try {
+    inflater = new DecompressionStream("deflate-raw");
+  } catch {
+    throw new Error("This browser cannot decompress Microsoft Vinyl Vault backups. Update iOS and try again.");
+  }
+  const stream = new Blob([compressedBytes]).stream().pipeThrough(inflater);
+  const result = new Uint8Array(await new Response(stream).arrayBuffer());
+  if (result.length !== expectedSize) throw new Error("A compressed file in this ZIP is damaged.");
+  return result;
+}
+
+async function readZipEntries(arrayBuffer) {
   const bytes = new Uint8Array(arrayBuffer);
   const view = new DataView(arrayBuffer);
   const decoder = new TextDecoder();
@@ -3230,18 +3246,29 @@ function readZipEntries(arrayBuffer) {
   const entries = [];
   for (let index = 0; index < entryCount; index += 1) {
     if (view.getUint32(cursor, true) !== 0x02014b50) throw new Error("ZIP directory is damaged.");
+    const flags = view.getUint16(cursor + 8, true);
     const method = view.getUint16(cursor + 10, true);
+    const expectedCrc = view.getUint32(cursor + 16, true);
     const compressedSize = view.getUint32(cursor + 20, true);
+    const uncompressedSize = view.getUint32(cursor + 24, true);
     const fileNameLength = view.getUint16(cursor + 28, true);
     const extraLength = view.getUint16(cursor + 30, true);
     const commentLength = view.getUint16(cursor + 32, true);
     const localOffset = view.getUint32(cursor + 42, true);
     const name = decoder.decode(bytes.slice(cursor + 46, cursor + 46 + fileNameLength));
-    if (method !== 0) throw new Error("This ZIP uses compression the mobile app cannot read. Use a ZIP saved by Vinyl Vault Mobile.");
+    if (flags & 1) throw new Error("Password-protected ZIP backups are not supported.");
+    if (method !== 0 && method !== 8) throw new Error(`This ZIP uses unsupported compression method ${method}.`);
     const localNameLength = view.getUint16(localOffset + 26, true);
     const localExtraLength = view.getUint16(localOffset + 28, true);
     const dataStart = localOffset + 30 + localNameLength + localExtraLength;
-    entries.push({ name, blob: new Blob([bytes.slice(dataStart, dataStart + compressedSize)]) });
+    const compressedBytes = bytes.slice(dataStart, dataStart + compressedSize);
+    const entryBytes = method === 8
+      ? await inflateZipData(compressedBytes, uncompressedSize)
+      : compressedBytes;
+    if (entryBytes.length !== uncompressedSize || crc32(entryBytes) !== expectedCrc) {
+      throw new Error(`The ZIP entry “${name}” is damaged.`);
+    }
+    entries.push({ name, blob: new Blob([entryBytes]) });
     cursor += 46 + fileNameLength + extraLength + commentLength;
   }
   return entries;
@@ -3344,7 +3371,7 @@ async function saveZipBackup() {
 
 async function loadZipBackupFile(file) {
   $("#dataStatus").textContent = "Loading ZIP backup...";
-  const entries = readZipEntries(await file.arrayBuffer());
+  const entries = await readZipEntries(await file.arrayBuffer());
   const databaseEntry = entries.find((entry) => /(^|\/)vinyl_vault_database\.json$/i.test(entry.name))
     || entries.find((entry) => /\.json$/i.test(entry.name));
   if (!databaseEntry) throw new Error("No database JSON file was found in the ZIP.");
