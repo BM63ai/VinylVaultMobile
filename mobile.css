@@ -3190,13 +3190,25 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
   :root { --format-nav-height: 292px; }
   .app-header { grid-template-columns: 46px minmax(0, 1fr) auto; gap: 9px; padding-left: 10px; padding-right: 10px; }
   .app-logo { width: 46px; height: 46px; }
+  .app-header p { font-size: 0.66rem; letter-spacing: 0.04em; }
+  .app-header h1 { font-size: 1.08rem; white-space: nowrap; }
   .header-actions { gap: 6px; }
   .header-actions .icon-action { width: 40px; min-width: 40px; }
+  .header-actions .text-action { min-width: 68px; padding-inline: 6px; font-size: 0.68rem; }
   .filter-grid, .track-fields { grid-template-columns: 1fr; }
   .card-main { grid-template-columns: 64px minmax(0, 1fr); }
   .record-card { padding: 8px; }
   .record-fact { grid-template-columns: minmax(48px, 0.4fr) minmax(0, 1fr); gap: 6px; }
   .format-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 767px) {
+  #toolsScreen #manageArtistSorts,
+  #toolsScreen #resetArtistSorts {
+    width: 100%;
+    min-height: 42px;
+    margin-top: 8px;
+  }
 }
 
 /* Adaptive iPad safety layer
