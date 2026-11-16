@@ -607,6 +607,9 @@ body[data-screen="formScreen"] .on-this-day-card { display: none !important; }
   border-radius: 6px;
   background: rgba(255,255,255,0.03);
 }
+.track-position-separator {
+  display: none;
+}
 
 .record-form {
   display: grid;
@@ -3203,6 +3206,16 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 }
 
 @media (max-width: 767px) {
+  .track-position-separator {
+    display: inline;
+    color: var(--muted);
+  }
+
+  .track-section-header {
+    border-color: rgba(190, 198, 207, 0.52);
+    background: rgba(190, 198, 207, 0.055);
+  }
+
   body:not([data-screen="collectionScreen"]) .on-this-day-card {
     display: none !important;
   }

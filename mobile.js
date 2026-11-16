@@ -2498,8 +2498,8 @@ function renderReadonlyTracks(record) {
   const rows = renumberTracksBySide(sortTracksBySide(normalizeTrackListing(record.trackListing)));
   if (!rows.length) return "";
   return `<section class="track-readonly"><h3>Track Listing</h3>${rows.map((track) => isTrackHeader(track)
-    ? `<div class="track-line"><strong>${escapeHtml(track.title)}</strong></div>`
-    : `<div class="track-line">${escapeHtml([track.side, track.number].filter(Boolean).join(""))}. ${escapeHtml(track.title || "-")} ${track.duration ? `<span class="muted">${escapeHtml(track.duration)}</span>` : ""}</div>`).join("")}</section>`;
+    ? `<div class="track-line track-section-header"><strong>${escapeHtml(track.title)}</strong></div>`
+    : `<div class="track-line"><span class="track-position"><span>${escapeHtml(track.side)}</span>${track.side && track.number ? `<span class="track-position-separator"> - </span>` : ""}<span>${escapeHtml(track.number)}.</span></span> ${escapeHtml(track.title || "-")} ${track.duration ? `<span class="muted">${escapeHtml(track.duration)}</span>` : ""}</div>`).join("")}</section>`;
 }
 
 function renderReadonlyCredits(record) {
