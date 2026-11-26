@@ -244,6 +244,7 @@ function mountIpadEditorPanel(section) {
   document.body.appendChild(section);
   ipadEditorPortalSection = section;
   document.body.classList.add("ipad-editor-open");
+  $(".mobile-app")?.setAttribute("inert", "");
 }
 
 function restoreIpadEditorPanel() {
@@ -254,6 +255,7 @@ function restoreIpadEditorPanel() {
   ipadEditorPortalSection = null;
   ipadEditorPortalMarker = null;
   document.body.classList.remove("ipad-editor-open");
+  $(".mobile-app")?.removeAttribute("inert");
 }
 
 function loadVaultSettings() {
@@ -281,6 +283,7 @@ function applyVaultSettings() {
     const fullDate = cleanYear(fields.year.dataset.fullDate);
     fields.year.value = state.vaultSettings.yearOnly ? (fullDate.match(/\d{4}/)?.[0] || fullDate) : fullDate;
   }
+  syncFormatFieldAvailability();
 }
 
 function setReleaseDateField(value) {
@@ -548,6 +551,34 @@ function currentStoredFormat() {
   return formatAliases[fields.format.value] || fields.format.value;
 }
 
+function matrixDisabledForFormat(format = "") {
+  const value = stringValue(format).trim().toLowerCase().replace(/\s+/g, " ");
+  return ["cassette", "cassettes", "cassingle", "cassingles"].includes(value);
+}
+
+function vinylColourDisabledForFormat(format = "") {
+  const value = stringValue(format).trim().toLowerCase().replace(/\s+/g, " ");
+  return /^cd(?:\s|$)/.test(value) || ["cd", "cassette", "cassettes", "cassingle", "cassingles", "box set", "boxset", "dvd", "blu-ray", "bluray"].includes(value);
+}
+
+function syncFormatFieldAvailability() {
+  const format = currentStoredFormat();
+  const matrixUnavailable = matrixDisabledForFormat(format);
+  if (matrixUnavailable && fields.matrixNumber.value && fields.matrixNumber.value !== "–") fields.matrixNumber.dataset.storedValue = fields.matrixNumber.value;
+  fields.matrixNumber.disabled = matrixUnavailable || Boolean(state.vaultSettings.hideMatrixNumber);
+  fields.matrixNumber.classList.toggle("format-unavailable-value", matrixUnavailable);
+  if (matrixUnavailable) fields.matrixNumber.value = "–";
+  else if (fields.matrixNumber.value === "–") fields.matrixNumber.value = fields.matrixNumber.dataset.storedValue || "";
+
+  const colourUnavailable = vinylColourDisabledForFormat(format);
+  if (colourUnavailable && fields.vinylColour.value && fields.vinylColour.value !== "–") fields.vinylColour.dataset.storedValue = fields.vinylColour.value;
+  fields.vinylColour.disabled = colourUnavailable;
+  fields.vinylColour.closest(".combo-field")?.querySelector(".combo-toggle")?.toggleAttribute("disabled", colourUnavailable);
+  fields.vinylColour.classList.toggle("format-unavailable-value", colourUnavailable);
+  if (colourUnavailable) fields.vinylColour.value = "–";
+  else if (fields.vinylColour.value === "–") fields.vinylColour.value = fields.vinylColour.dataset.storedValue || "";
+}
+
 function applyFormatDefaults() {
   const format = stringValue(currentStoredFormat()).toLowerCase();
   if (!fields.speed.value.trim()) {
@@ -560,6 +591,7 @@ function applyFormatDefaults() {
   const usesRpm = /album|7|10|12|single|flexi/.test(format) && !/^cd/.test(format);
   fields.speed.disabled = !usesRpm && format !== "album + cd";
   if (fields.speed.disabled) fields.speed.value = "";
+  syncFormatFieldAvailability();
 }
 
 function displayArtistName(artist) {
@@ -1092,6 +1124,79 @@ async function saveArtistSorts() {
   });
   await saveLocal(true, "Artist sorting updated.");
   $("#artistSortModal").hidden = true;
+  renderAll();
+}
+
+const bulkEditFieldLabels = {
+  genre: "Genre", format: "Format", bandMembers: "Band Member", songwriters: "Songwriter",
+  producers: "Producer", coProducers: "Co-Producer", engineers: "Engineer",
+  asstEngineers: "Asst Engineer", recordedAt: "Recorded At", mixedBy: "Mixed By",
+  masteredAt: "Mastered At", masteredBy: "Mastered By"
+};
+
+function bulkEditArtistRecords() {
+  const artist = $("#bulkEditArtist").value.toLowerCase();
+  return state.records.filter((record) => displayArtistName(record.artist).toLowerCase() === artist);
+}
+
+function bulkEditValues(record, field) {
+  if (field === "genre") return normalizeGenres(record.genre);
+  if (field === "format") return [record.format].filter(Boolean);
+  return normalizeCredits(record.credits)[field] || [];
+}
+
+function refreshBulkEdit({ rebuildValues = false } = {}) {
+  const field = $("#bulkEditField").value;
+  const label = bulkEditFieldLabels[field] || "Value";
+  $("#bulkEditFromLabel").textContent = `Replace ${label}`;
+  $("#bulkEditToLabel").textContent = `With ${label}`;
+  if (rebuildValues) {
+    const current = $("#bulkEditFrom").value;
+    const values = uniqueCleanValues(bulkEditArtistRecords().flatMap((record) => bulkEditValues(record, field)))
+      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+    $("#bulkEditFrom").innerHTML = `<option value="">Choose ${escapeHtml(label.toLowerCase())}</option>${values.map((value) => `<option value="${escapeHtml(value)}">${escapeHtml(value)}</option>`).join("")}`;
+    if (values.includes(current)) $("#bulkEditFrom").value = current;
+  }
+  const from = $("#bulkEditFrom").value;
+  const to = $("#bulkEditTo").value.trim();
+  const matches = from ? bulkEditArtistRecords().filter((record) => bulkEditValues(record, field).some((value) => value.toLowerCase() === from.toLowerCase())) : [];
+  $("#bulkEditCount").textContent = matches.length ? `${matches.length} release${matches.length === 1 ? "" : "s"} will be changed.` : "Choose an artist and value.";
+  $("#bulkEditRecords").innerHTML = matches.slice(0, 30).map((record) => `<p>${escapeHtml(record.title || "Untitled Release")}</p>`).join("");
+  if (matches.length > 30) $("#bulkEditRecords").insertAdjacentHTML("beforeend", `<p>And ${matches.length - 30} more…</p>`);
+  $("#bulkEditApply").disabled = !matches.length || !to || from.toLowerCase() === to.toLowerCase();
+}
+
+function openBulkEdit() {
+  const artists = uniqueCleanValues(state.records.map((record) => displayArtistName(record.artist)).filter(Boolean))
+    .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  $("#bulkEditArtist").innerHTML = `<option value="">Choose artist</option>${artists.map((artist) => `<option value="${escapeHtml(artist)}">${escapeHtml(artist)}</option>`).join("")}`;
+  $("#bulkEditField").value = "genre";
+  $("#bulkEditTo").value = "";
+  refreshBulkEdit({ rebuildValues: true });
+  $("#bulkEditModal").hidden = false;
+}
+
+function closeBulkEdit() {
+  $("#bulkEditModal").hidden = true;
+}
+
+async function applyBulkEdit() {
+  const field = $("#bulkEditField").value;
+  const from = $("#bulkEditFrom").value;
+  const to = $("#bulkEditTo").value.trim();
+  const records = bulkEditArtistRecords().filter((record) => bulkEditValues(record, field).some((value) => value.toLowerCase() === from.toLowerCase()));
+  if (!records.length || !from || !to) return;
+  records.forEach((record) => {
+    if (field === "genre") record.genre = genreText(normalizeGenres(record.genre).map((value) => value.toLowerCase() === from.toLowerCase() ? to : value));
+    else if (field === "format") record.format = record.format.toLowerCase() === from.toLowerCase() ? normalizeFormat(to) : record.format;
+    else {
+      const credits = normalizeCredits(record.credits);
+      credits[field] = credits[field].map((value) => value.toLowerCase() === from.toLowerCase() ? to : value);
+      record.credits = normalizeCredits(credits);
+    }
+  });
+  await saveLocal(true, `Bulk edit updated ${records.length} release${records.length === 1 ? "" : "s"}.`);
+  closeBulkEdit();
   renderAll();
 }
 
@@ -2780,7 +2885,7 @@ function readFormRecord() {
     catalogueNumber: fields.catalogueNumber.value.trim(),
     year: formReleaseDateValue(),
     country: fields.country.value.trim(),
-    speed: fields.speed.value,
+    speed: fields.speed.disabled ? "" : fields.speed.value,
     tracks: countTrackRows(listing) || Number(fields.tracks.value) || "",
     copies: Number(fields.copies.value) || "",
     value: fields.value.value,
@@ -2792,9 +2897,9 @@ function readFormRecord() {
     limitedEdition: fields.limitedEdition.value,
     limitedNumber: cleanLimitedNumber(fields.limitedNumber.value),
     limitedTotal: cleanLimitedNumber(fields.limitedTotal.value),
-    vinylColour: fields.vinylColour.value.trim(),
+    vinylColour: fields.vinylColour.disabled ? "" : fields.vinylColour.value.trim(),
     barCode: fields.barCode.value.trim(),
-    matrixNumber: state.vaultSettings.hideMatrixNumber ? existing.matrixNumber : fields.matrixNumber.value.trim(),
+    matrixNumber: matrixDisabledForFormat(currentStoredFormat()) ? "" : (state.vaultSettings.hideMatrixNumber ? existing.matrixNumber : fields.matrixNumber.value.trim()),
     cover: fields.cover.value.trim(),
     notes: fields.notes.value.trim(),
     releaseInfo: fields.releaseInfo.value.trim(),
@@ -3535,6 +3640,15 @@ function setupEvents() {
     searchDiscogsByReleaseId($("#discogsIdInput").value);
   });
   $("#manageDropdowns").addEventListener("click", openDropdownManager);
+  $("#bulkEditButton").addEventListener("click", openBulkEdit);
+  $("#bulkEditClose").addEventListener("click", closeBulkEdit);
+  $("#bulkEditCancel").addEventListener("click", closeBulkEdit);
+  $("#bulkEditModal").addEventListener("click", (event) => { if (event.target === $("#bulkEditModal")) closeBulkEdit(); });
+  $("#bulkEditArtist").addEventListener("change", () => refreshBulkEdit({ rebuildValues: true }));
+  $("#bulkEditField").addEventListener("change", () => { $("#bulkEditTo").value = ""; refreshBulkEdit({ rebuildValues: true }); });
+  $("#bulkEditFrom").addEventListener("change", refreshBulkEdit);
+  $("#bulkEditTo").addEventListener("input", refreshBulkEdit);
+  $("#bulkEditApply").addEventListener("click", applyBulkEdit);
   let notesSnapshot = null;
   $("#openNotes").addEventListener("click", () => {
     notesSnapshot = { notes: fields.notes.value, releaseInfo: fields.releaseInfo.value };

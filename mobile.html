@@ -11,7 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black">
     <link rel="manifest" href="manifest.webmanifest">
     <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="mobile.css?v=111">
+    <link rel="stylesheet" href="mobile.css?v=112">
   </head>
   <body>
     <div class="orientation-warning" role="status">
@@ -234,6 +234,7 @@
               <button id="loadCovers" type="button">Load Covers</button>
               <button id="resetDropdowns" type="button">Reset Dropdowns</button>
               <button id="manageDropdowns" type="button">Manage Dropdowns</button>
+              <button id="bulkEditButton" type="button">Bulk Edit</button>
               <button id="clearLocalData" class="danger" type="button">Clear Local Data</button>
             </div>
           </div>
@@ -252,7 +253,7 @@
           </div>
           <div class="tool-panel about-panel">
             <h2>About Vinyl Vault</h2>
-            <p class="muted">Vinyl Vault Mobile keeps your collection and settings on this device. Feature-compatible with Vinyl Vault MS build 1.3.3; database and ZIP exports remain cross-compatible.</p>
+            <p class="muted">Vinyl Vault Mobile keeps your collection and settings on this device. Feature-compatible with Vinyl Vault MS 1.49; database and ZIP exports remain cross-compatible.</p>
           </div>
         </section>
       </main>
@@ -323,6 +324,20 @@
       </div>
     </div>
 
+    <div id="bulkEditModal" class="discogs-modal" hidden>
+      <div class="discogs-dialog bulk-edit-dialog" role="dialog" aria-modal="true" aria-labelledby="bulkEditTitle">
+        <div class="discogs-dialog-header"><div><p>Collection Tools</p><h3 id="bulkEditTitle">Bulk or Individual Edit by Artist</h3></div><button id="bulkEditClose" type="button" aria-label="Close bulk edit">X</button></div>
+        <div class="bulk-edit-form">
+          <label class="field"><span>Artist</span><select id="bulkEditArtist"></select></label>
+          <label class="field"><span>Field</span><select id="bulkEditField"><option value="genre">Genre</option><option value="format">Format</option><option value="bandMembers">Band Member</option><option value="songwriters">Songwriter</option><option value="producers">Producer</option><option value="coProducers">Co-Producer</option><option value="engineers">Engineer</option><option value="asstEngineers">Asst Engineer</option><option value="recordedAt">Recorded At</option><option value="mixedBy">Mixed By</option><option value="masteredAt">Mastered At</option><option value="masteredBy">Mastered By</option></select></label>
+          <label class="field"><span id="bulkEditFromLabel">Replace Genre</span><select id="bulkEditFrom"></select></label>
+          <label class="field"><span id="bulkEditToLabel">With Genre</span><input id="bulkEditTo" autocomplete="off" placeholder="Replacement value"></label>
+          <div class="bulk-edit-preview"><strong id="bulkEditCount">Choose an artist and value.</strong><div id="bulkEditRecords"></div></div>
+        </div>
+        <div class="bulk-edit-actions"><button id="bulkEditCancel" type="button">Cancel</button><button id="bulkEditApply" class="primary" type="button" disabled>Apply Changes</button></div>
+      </div>
+    </div>
+
     <datalist id="artistOptions"></datalist>
     <datalist id="genreOptions"></datalist>
     <datalist id="formatOptions"></datalist>
@@ -331,6 +346,6 @@
     <datalist id="speedOptions"></datalist>
     <datalist id="vinylColourOptions"></datalist>
 
-    <script src="mobile.js?v=111"></script>
+    <script src="mobile.js?v=112"></script>
   </body>
 </html>

@@ -610,6 +610,10 @@ body[data-screen="formScreen"] .on-this-day-card { display: none !important; }
 .track-position-separator {
   display: none;
 }
+.format-unavailable-value {
+  color: var(--muted);
+  opacity: 0.78;
+}
 
 .record-form {
   display: grid;
@@ -918,6 +922,41 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
 .artist-sort-rows { min-height: 0; display: grid; gap: 7px; overflow-y: auto; padding: 12px 14px; }
 .artist-sort-rows label { display: grid; grid-template-columns: minmax(140px, 0.8fr) minmax(180px, 1.2fr); align-items: center; gap: 10px; }
 .artist-sort-dialog > .section-editor-actions { padding: 0 14px 14px; }
+
+.bulk-edit-dialog {
+  width: min(94vw, 760px);
+  max-height: min(88dvh, 820px);
+}
+.bulk-edit-form {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  overflow-y: auto;
+  padding: 14px;
+}
+.bulk-edit-preview {
+  grid-column: 1 / -1;
+  min-height: 110px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: rgba(255,255,255,0.025);
+}
+.bulk-edit-preview strong { display: block; margin-bottom: 8px; }
+.bulk-edit-preview p { margin: 4px 0; color: var(--muted); }
+.bulk-edit-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding: 12px 14px 14px;
+  border-top: 1px solid rgba(216, 171, 90, 0.22);
+}
+
+@media (max-width: 559px) {
+  .bulk-edit-form { grid-template-columns: minmax(0, 1fr); }
+  .bulk-edit-preview { grid-column: 1; }
+}
 
 @media (min-width: 560px) {
   :root { --format-nav-height: 132px; }
@@ -2204,6 +2243,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     color: var(--gold);
     font-size: 0.62rem;
     letter-spacing: 0.06em;
+    pointer-events: none;
   }
 
   body[data-screen="formScreen"] .form-columns::after {
@@ -2215,6 +2255,7 @@ details > .form-grid, .cover-edit, .track-editor, .credits-editor {
     color: var(--text);
     font-size: 0.74rem;
     font-weight: 800;
+    pointer-events: none;
   }
 
   body[data-screen="formScreen"] .form-column,
@@ -3287,6 +3328,13 @@ html.is-ipad-device strong {
   overflow-wrap: anywhere;
 }
 
+html.is-ipad-device button,
+html.is-ipad-device summary,
+html.is-ipad-device select,
+html.is-ipad-device input {
+  touch-action: manipulation;
+}
+
 @media (min-width: 768px) and (orientation: portrait) {
   html.is-ipad-device {
     --app-width: 100vw;
@@ -3471,6 +3519,11 @@ html.is-ipad-device strong {
 @media (min-width: 768px) and (min-height: 600px) and (orientation: landscape) {
   html.is-ipad-device body.ipad-editor-open { overflow: hidden; }
 
+  html.is-ipad-device body.ipad-editor-open .mobile-app {
+    pointer-events: none;
+    user-select: none;
+  }
+
   html.is-ipad-device body.ipad-editor-open #recordForm > .sticky-actions,
   html.is-ipad-device body.ipad-editor-open #recordForm > .landscape-format-dock {
     visibility: hidden;
@@ -3493,6 +3546,8 @@ html.is-ipad-device strong {
     border-radius: 8px;
     background: #111922;
     box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.82);
+    pointer-events: auto;
+    isolation: isolate;
   }
 
   html.is-ipad-device body > details.ipad-editor-panel > summary {
